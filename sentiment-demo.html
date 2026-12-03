@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentiment Analysis Demo — Charan Varma</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#ffe9cf;color:#270f03;font-family:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 18px 40px}
+  a.back{color:#270f03;font-weight:700;text-decoration:none}
+  h1{font-family:'Anton',sans-serif;font-size:34px;letter-spacing:.5px;margin:18px 0 4px}
+  h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:28px 0 8px}
+  .sub{margin:0 0 20px;font-size:16px}
+  .card{background:#fff;border:3px solid #270f03;border-radius:16px;padding:20px;box-shadow:6px 6px 0 #FFE500}
+  textarea{width:100%;min-height:110px;padding:12px 14px;font-size:16px;border:2px solid #270f03;border-radius:10px;font-family:inherit;background:#fffdf7;color:#270f03;resize:vertical}
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .examples button{padding:8px 14px;font-size:14px;font-weight:700;border:2px solid #270f03;border-radius:99px;background:#fffdf7;color:#270f03;cursor:pointer}
+  .examples button:hover{background:#FFE500}
+  button.analyse{width:100%;padding:13px;font-size:17px;font-weight:700;border:2px solid #270f03;border-radius:10px;background:#FF5575;color:#fff;cursor:pointer}
+  button.analyse:hover{background:#e0445f}
+  .result{display:none;margin-top:18px;padding:16px;border:3px solid #270f03;border-radius:12px;background:#fffdf7}
+  .result .verdict{font-family:'Anton',sans-serif;font-size:28px;letter-spacing:.5px}
+  .result .verdict.positive{color:#1e7d32}
+  .result .verdict.negative{color:#c62828}
+  .result .verdict.neutral{color:#6d4c00}
+  .result .conf{font-weight:700;margin-top:2px}
+  .result .words{margin-top:10px;font-size:15px}
+  .result .words b{color:#270f03}
+  .about{margin-top:24px;padding:16px 18px;background:#FFE500;border:2px solid #270f03;border-radius:12px}
+  .about h2{margin-top:0}
+  .about ul{margin:8px 0 0;padding-left:20px}
+  .about li{margin-bottom:6px}
+  .about .fine{font-size:14px;margin-top:12px;font-weight:600}
+  footer{margin-top:36px;text-align:center;font-weight:700;border-top:2px solid #270f03;padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to Portfolio</a>
+  <h1>Sentiment Analysis Demo</h1>
+  <p class="sub">Paste a customer review and find out whether it sounds positive, negative or neutral.</p>
+
+  <div class="card">
+    <textarea id="review" placeholder="Type or paste a review here…"></textarea>
+    <div class="examples">
+      <button type="button" data-example="positive">😊 Positive example</button>
+      <button type="button" data-example="negative">😠 Negative example</button>
+      <button type="button" data-example="neutral">😐 Neutral example</button>
+    </div>
+    <button class="analyse" id="analyseBtn" type="button">Analyse</button>
+
+    <div class="result" id="result">
+      <div class="verdict" id="verdict"></div>
+      <div class="conf" id="confidence"></div>
+      <div class="words" id="words"></div>
+    </div>
+  </div>
+
+  <div class="about">
+    <h2>About the real project</h2>
+    <ul>
+      <li>Built with <b>TF-IDF + Logistic Regression</b>.</li>
+      <li>Trained on <b>360 curated reviews</b>.</li>
+      <li><b>87.67% accuracy</b> on unseen phrasings.</li>
+    </ul>
+    <p class="fine">This browser demo is a simplified keyword version. The real model runs in Python.</p>
+  </div>
+
+  <footer>Designed by Charan</footer>
+</div>
+<script>
+(function(){
+  var POSITIVE = ['amazing','great','excellent','friendly','love','wonderful','best','clean','delicious','helpful','happy','good','nice','perfect','fantastic'];
+  var NEGATIVE = ['dirty','cold','bad','worst','rude','slow','broken','terrible','awful','horrible','late','noisy','expensive','disappointing','poor'];
+
+  var EXAMPLES = {
+    positive: 'The food was amazing and the staff were so friendly, I will definitely come back.',
+    negative: 'The room was dirty, the food was cold and nobody helped us at the reception.',
+    neutral: 'The hotel is near the bus stand. Rooms are available from 11 AM to 10 PM.'
+  };
+
+  var reviewBox = document.getElementById('review');
+  var resultBox = document.getElementById('result');
+  var verdictEl = document.getElementById('verdict');
+  var confEl = document.getElementById('confidence');
+  var wordsEl = document.getElementById('words');
+
+  document.querySelectorAll('[data-example]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      reviewBox.value = EXAMPLES[btn.dataset.example];
+      reviewBox.focus();
+    });
+  });
+
+  function analyse(){
+    var text = reviewBox.value.trim();
+    if (!text) {
+      resultBox.style.display = 'block';
+      verdictEl.textContent = 'Type a review first';
+      verdictEl.className = 'verdict neutral';
+      confEl.textContent = '';
+      wordsEl.textContent = '';
+      return;
+    }
+    var words = text.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/);
+    var foundPos = [], foundNeg = [];
+    words.forEach(function(w){
+      if (POSITIVE.indexOf(w) !== -1 && foundPos.indexOf(w) === -1) foundPos.push(w);
+      if (NEGATIVE.indexOf(w) !== -1 && foundNeg.indexOf(w) === -1) foundNeg.push(w);
+    });
+    var score = foundPos.length - foundNeg.length;
+    var decisive = foundPos.length + foundNeg.length;
+    var verdict, cls;
+    if (score > 0) { verdict = 'Positive 😊'; cls = 'positive'; }
+    else if (score < 0) { verdict = 'Negative 😠'; cls = 'negative'; }
+    else { verdict = 'Neutral 😐'; cls = 'neutral'; }
+    var confidence = Math.min(95, 55 + 8 * decisive);
+
+    verdictEl.textContent = verdict;
+    verdictEl.className = 'verdict ' + cls;
+    confEl.textContent = 'Confidence: ' + confidence + '%';
+    var parts = [];
+    if (foundPos.length) parts.push('<b>Positive words:</b> ' + foundPos.join(', '));
+    if (foundNeg.length) parts.push('<b>Negative words:</b> ' + foundNeg.join(', '));
+    if (!parts.length) parts.push('No strong positive or negative words found in this text.');
+    wordsEl.innerHTML = parts.join('<br>');
+    resultBox.style.display = 'block';
+  }
+
+  document.getElementById('analyseBtn').addEventListener('click', analyse);
+})();
+</script>
+</body>
+</html>
