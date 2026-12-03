@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Call Agent — Outpero-style Voice Agent Demo — Charan Varma</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#02060d;color:#d6f4ff;font-family:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(600px 300px at 85% -5%, rgba(0,229,255,.14), transparent 70%),
+    radial-gradient(500px 300px at 5% 110%, rgba(74,222,128,.10), transparent 70%)}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 18px 40px;position:relative}
+  a.back{color:#00e5ff;font-weight:700;text-decoration:none}
+  h1{font-family:'Anton',sans-serif;font-size:34px;letter-spacing:1px;margin:18px 0 4px;color:#fff;line-height:1.1}
+  h1 .cyan{color:#00e5ff}
+  .sub{margin:0 0 20px;font-size:16px;color:#9fd8ea}
+  .demo-note{background:#062a3a;border:2px solid #00e5ff;border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px;margin-bottom:20px;color:#d6f4ff}
+  .demo-note b{color:#00e5ff}
+  .card{background:#04121f;border:2px solid #00e5ff;border-radius:20px;padding:16px;margin-bottom:20px;box-shadow:0 0 24px rgba(0,229,255,.18)}
+  .card h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 12px;color:#fff}
+  .card h2 .green{color:#4ade80}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;font-weight:700;color:#9fd8ea;margin-bottom:4px}
+  .field input,.field select,.field textarea{width:100%;padding:10px 12px;font-size:15px;font-family:inherit;border:1px solid #0e4a5e;border-radius:10px;background:#02060d;color:#d6f4ff;outline:none}
+  .field input:focus,.field select:focus{border-color:#00e5ff}
+  .field .hint{font-size:13px;color:#7fb8cc;margin-top:4px}
+  .row2{display:flex;gap:12px}
+  .row2 .field{flex:1;min-width:0}
+  .voice-row{display:flex;align-items:center;gap:10px;font-size:14px;color:#9fd8ea;flex-wrap:wrap;margin-top:4px}
+  .voice-row label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+  .dial{display:flex;gap:8px;flex-wrap:wrap}
+  .dial input{flex:1;min-width:0;padding:11px 14px;font-size:15px;border:1px solid #0e4a5e;border-radius:99px;font-family:inherit;outline:none;background:#02060d;color:#d6f4ff}
+  .dial input::placeholder{color:#6ea8bd}
+  .dial button{padding:0 20px;font-size:15px;font-weight:700;border:none;border-radius:99px;background:#22c55e;color:#04140a;cursor:pointer;white-space:nowrap;flex:none}
+  .dial button:hover{background:#4ade80}
+  .dial button:disabled{background:#1d4d2b;color:#7fb8cc;cursor:not-allowed}
+  .error{display:none;color:#fca5a5;font-weight:700;font-size:14px;margin-top:10px}
+  .error.show{display:block}
+  .call-status{display:flex;align-items:center;gap:12px;background:#062a3a;border:1px solid #0e4a5e;border-radius:14px;padding:12px 14px;margin:16px 0 12px}
+  .call-status .dot{width:12px;height:12px;border-radius:50%;background:#64748b;flex:none}
+  .call-status.live .dot{background:#4ade80;animation:pulse 1.2s ease-in-out infinite}
+  .call-status.ringing .dot{background:#facc15;animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.5)}50%{box-shadow:0 0 0 7px rgba(74,222,128,0)}}
+  .call-status .st{flex:1;min-width:0}
+  .call-status .st .label{font-weight:700;color:#fff;font-size:16px;line-height:1.2}
+  .call-status .st .who{font-size:13px;color:#9fd8ea;line-height:1.3}
+  .call-status .timer{font-family:'Anton',sans-serif;font-size:22px;color:#4ade80;letter-spacing:1px;white-space:nowrap}
+  .transcript{height:340px;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px;background:#02060d;border:1px solid #0e4a5e;border-radius:14px}
+  .transcript .empty{color:#7fb8cc;font-style:italic;text-align:center;margin-top:120px}
+  .tline{max-width:88%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-line}
+  .tline .who{display:block;font-size:12px;font-weight:700;opacity:.85;margin-bottom:2px}
+  .tline .ts{float:right;font-size:11px;opacity:.6;margin-left:8px}
+  .tline.agent{background:#0a2536;color:#d6f4ff;align-self:flex-start;border-bottom-left-radius:4px;border:1px solid #0e4a5e}
+  .tline.customer{background:#14532d;color:#dcfce7;align-self:flex-end;border-bottom-right-radius:4px;border:1px solid #166534}
+  .tline.typing{color:#7fb8cc;font-style:italic;background:transparent;border:none}
+  .controls{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .controls button{padding:10px 18px;font-size:14px;font-weight:700;border:2px solid #00e5ff;border-radius:99px;background:transparent;color:#00e5ff;cursor:pointer}
+  .controls button:hover{background:#062a3a}
+  .controls button.end{border-color:#f87171;color:#f87171}
+  .controls button.end:hover{background:#3f0d0d}
+  .controls button:disabled{opacity:.4;cursor:not-allowed}
+  .controls button.newcall{border-color:#4ade80;color:#4ade80}
+  .history{margin-top:4px}
+  .history .empty{color:#7fb8cc;font-style:italic}
+  .hist-item{background:#02060d;border:1px solid #0e4a5e;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .hist-item .h-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hist-item .h-name{font-weight:700;color:#fff}
+  .hist-item .h-phone{color:#9fd8ea;font-size:14px}
+  .badge{margin-left:auto;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+  .badge.confirmed{background:#14532d;color:#4ade80}
+  .badge.rescheduled{background:#78350f;color:#fbbf24}
+  .badge.callback{background:#1e3a8a;color:#93c5fd}
+  .badge.noanswer,.badge.ended{background:#334155;color:#cbd5e1}
+  .hist-item .h-meta{font-size:13px;color:#9fd8ea;margin-top:4px}
+  .hist-item details{margin-top:8px;font-size:14px}
+  .hist-item summary{cursor:pointer;color:#00e5ff;font-weight:700}
+  .hist-item details .tline{font-size:14px;max-width:100%}
+  .about{margin-top:24px;padding:16px 18px;background:#062a3a;border:2px solid #00e5ff;border-radius:12px}
+  .about h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 8px;color:#fff}
+  .about ol{margin:8px 0 0;padding-left:20px}
+  .about li{margin-bottom:6px}
+  .about .fine{font-size:14px;margin-top:12px;font-weight:600;color:#9fd8ea}
+  footer{margin-top:36px;text-align:center;font-weight:700;border-top:2px solid #0e4a5e;padding-top:16px;color:#9fd8ea}
+  @media (max-width:480px){
+    h1{font-size:28px}
+    .row2{flex-direction:column;gap:0}
+    .transcript{height:300px}
+    .dial button{flex:1 1 100%;padding:11px 0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to Portfolio</a>
+  <h1>AI Call Agent <span class="cyan">— Outpero-style Voice Agent</span></h1>
+  <p class="sub">An AI voice agent that calls a customer, confirms an appointment and logs the outcome — the way a real call-agent platform works. Try a simulated call below.</p>
+  <div class="demo-note"><b>Built demo — simulated calls only.</b> This demo does not make real phone calls, sends nothing anywhere, and stores no data. Calls, transcripts and history exist only on this page until you close it.</div>
+
+  <div class="card">
+    <h2>1 · Set up the agent</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="agentName">Agent name</label>
+        <input type="text" id="agentName" value="Priya" maxlength="30">
+      </div>
+      <div class="field">
+        <label for="voiceSelect">Agent voice</label>
+        <select id="voiceSelect">
+          <option value="asha" selected>Asha — warm female</option>
+          <option value="rohan">Rohan — calm male</option>
+          <option value="meera">Meera — bright female</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="businessName">Business</label>
+      <input type="text" id="businessName" value="Smile Care Dental Clinic" maxlength="60">
+    </div>
+    <div class="field">
+      <label for="greetingInput">Greeting line (the agent opens with this)</label>
+      <input type="text" id="greetingInput" value="Hello, this is Priya calling from Smile Care Dental Clinic. Am I speaking with {name}?" maxlength="200">
+      <div class="hint">{name} is replaced with the customer's name.</div>
+    </div>
+    <div class="field">
+      <label for="customerPath">In this call, the customer will…</label>
+      <select id="customerPath">
+        <option value="confirm" selected>Confirm the appointment</option>
+        <option value="reschedule">Ask to reschedule</option>
+        <option value="callback">Can't come — request a callback</option>
+        <option value="noanswer">Not answer the phone</option>
+      </select>
+      <div class="hint">Scenario: the agent confirms a dental check-up appointment for tomorrow at 11 AM with Dr. Rao.</div>
+    </div>
+    <div class="voice-row">
+      <label><input type="checkbox" id="voiceToggle" checked> Speak agent replies out loud</label>
+      <span>Voice uses your browser's built-in speech — no audio is recorded or sent anywhere.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · <span class="green">Make a call</span></h2>
+    <div class="dial">
+      <input type="text" id="custName" placeholder="Customer name — e.g. Ravi Kumar" maxlength="40" autocomplete="off">
+      <input type="tel" id="custPhone" placeholder="10-digit mobile number" maxlength="14" inputmode="tel" autocomplete="off">
+      <button id="callBtn" type="button">📞 Call</button>
+    </div>
+    <div class="error" id="phoneError"></div>
+
+    <div class="call-status" id="callStatusBox">
+      <span class="dot"></span>
+      <div class="st">
+        <div class="label" id="callStatus">Ready to call</div>
+        <div class="who" id="callWho">Enter a name and number above, then press Call.</div>
+      </div>
+      <div class="timer" id="callTimer">00:00</div>
+    </div>
+
+    <div class="transcript" id="transcript"><div class="empty">The live transcript will appear here once the call connects.</div></div>
+
+    <div class="controls">
+      <button id="muteBtn" type="button" disabled>🎙 Mute</button>
+      <button id="endBtn" type="button" class="end" disabled>⏹ End call</button>
+      <button id="newCallBtn" type="button" class="newcall" style="display:none">↻ New call</button>
+    </div>
+  </div>
+
+  <div class="card history">
+    <h2>3 · Call history <span class="green">(this page only)</span></h2>
+    <div id="historyList"><p class="empty">No calls yet — your first simulated call will appear here with its outcome and transcript.</p></div>
+  </div>
+
+  <div class="about">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>You set up the agent</b> — name, voice, greeting line and what the call is about (here: confirming a dental appointment).</li>
+      <li><b>The agent calls and talks</b> — it greets the customer by name, confirms the appointment, and handles the answer: confirm, reschedule, or take a callback request.</li>
+      <li><b>Every line is transcribed live</b> — with a call timer, mute and end-call controls, just like a real calling dashboard.</li>
+      <li><b>The outcome is logged</b> — confirmed, rescheduled, callback requested or no answer — in the call history below the call.</li>
+    </ol>
+    <p class="fine">A real call-agent platform connects to a telephony service to place real phone calls — that needs a paid calling plan and the customer's consent. This demo simulates the whole flow in your browser: no real calls, no data sent, no data stored.</p>
+  </div>
+
+  <footer>Designed by Charan</footer>
+</div>
+<script>
+(function(){
+  var agentNameEl = document.getElementById('agentName');
+  var businessEl = document.getElementById('businessName');
+  var voiceSelect = document.getElementById('voiceSelect');
+  var greetingEl = document.getElementById('greetingInput');
+  var pathEl = document.getElementById('customerPath');
+  var voiceToggle = document.getElementById('voiceToggle');
+  var custNameEl = document.getElementById('custName');
+  var custPhoneEl = document.getElementById('custPhone');
+  var callBtn = document.getElementById('callBtn');
+  var phoneError = document.getElementById('phoneError');
+  var statusBox = document.getElementById('callStatusBox');
+  var statusEl = document.getElementById('callStatus');
+  var whoEl = document.getElementById('callWho');
+  var timerEl = document.getElementById('callTimer');
+  var transcriptEl = document.getElementById('transcript');
+  var muteBtn = document.getElementById('muteBtn');
+  var endBtn = document.getElementById('endBtn');
+  var newCallBtn = document.getElementById('newCallBtn');
+  var historyList = document.getElementById('historyList');
+
+  var state = 'idle'; // idle | dialing | ringing | connected | ended
+  var timers = [];
+  var timerInterval = null;
+  var elapsed = 0;
+  var muted = false;
+  var currentCall = null; // {name, phone, path, lines: [{who, text, at}], outcome}
+  var history = [];
+
+  function later(fn, ms){
+    var id = setTimeout(fn, ms);
+    timers.push(id);
+    return id;
+  }
+  function clearTimers(){
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+  function fmt(s){
+    var m = Math.floor(s / 60), sec = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function pickVoice(){
+    try {
+      if (!('speechSynthesis' in window)) return null;
+      var voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      var pick = voiceSelect.value;
+      var gender = pick === 'rohan' ? 'male' : 'female';
+      function score(v){
+        var s = 0;
+        var name = (v.name || '').toLowerCase();
+        if ((v.lang || '').toLowerCase().indexOf('en-in') === 0) s += 3;
+        else if ((v.lang || '').toLowerCase().indexOf('en') === 0) s += 1;
+        if (name.indexOf(gender) !== -1) s += 3;
+        if (name.indexOf('google') !== -1) s += 1;
+        return s;
+      }
+      var best = null, bestScore = -1;
+      voices.forEach(function(v){
+        var s = score(v);
+        if (s > bestScore) { bestScore = s; best = v; }
+      });
+      return best;
+    } catch (e) { return null; }
+  }
+
+  function speak(text){
+    if (muted || !voiceToggle.checked) return;
+    try {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      var v = pickVoice();
+      if (v) u.voice = v;
+      u.rate = 1;
+      u.pitch = voiceSelect.value === 'rohan' ? 0.9 : voiceSelect.value === 'meera' ? 1.2 : 1.1;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* speech is best-effort */ }
+  }
+  function stopSpeech(){
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  function setStatus(label, who, mode){
+    statusEl.textContent = label;
+    whoEl.textContent = who;
+    statusBox.className = 'call-status' + (mode ? ' ' + mode : '');
+    timerEl.textContent = fmt(elapsed);
+  }
+
+  function addLine(who, text){
+    var div = document.createElement('div');
+    div.className = 'tline ' + (who === 'agent' ? 'agent' : 'customer');
+    var label = who === 'agent' ? ('Agent — ' + currentCall.agent) : currentCall.name;
+    div.innerHTML = '<span class="ts">' + fmt(elapsed) + '</span><span class="who">' + escapeHtml(label) + '</span>' + escapeHtml(text);
+    transcriptEl.appendChild(div);
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    currentCall.lines.push({ who: who, text: text, at: fmt(elapsed) });
+    return div;
+  }
+
+  function addTyping(){
+    var div = document.createElement('div');
+    div.className = 'tline typing';
+    div.textContent = 'Agent is speaking…';
+    transcriptEl.appendChild(div);
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    return div;
+  }
+
+  function buildScript(){
+    var a = currentCall.agent;
+    var b = currentCall.business;
+    var name = currentCall.name;
+    var greet = (greetingEl.value || '').trim() || ('Hello, this is ' + a + ' calling from ' + b + '. Am I speaking with {name}?');
+    greet = greet.replace(/\{name\}/g, name);
+    var lines = [
+      { who: 'agent', text: greet },
+      { who: 'customer', text: 'Yes, speaking.' },
+      { who: 'agent', text: 'Great! I\u2019m calling to confirm your dental check-up appointment tomorrow at 11 AM with Dr. Rao. Is that still convenient for you?' }
+    ];
+    if (currentCall.path === 'confirm') {
+      lines.push(
+        { who: 'customer', text: 'Yes, I\u2019ll be there.' },
+        { who: 'agent', text: 'Wonderful! Your appointment is confirmed for tomorrow at 11 AM. Please arrive 10 minutes early. Is there anything else I can help you with?' },
+        { who: 'customer', text: 'No, that\u2019s all. Thank you!' },
+        { who: 'agent', text: 'You\u2019re welcome! We look forward to seeing you tomorrow. Goodbye!' }
+      );
+      currentCall.outcome = 'Appointment confirmed';
+      currentCall.outcomeClass = 'confirmed';
+    } else if (currentCall.path === 'reschedule') {
+      lines.push(
+        { who: 'customer', text: 'Actually, can we move it to next week?' },
+        { who: 'agent', text: 'Of course! I can move your appointment to next Monday at 11 AM. Shall I book that for you?' },
+        { who: 'customer', text: 'Yes, Monday works for me.' },
+        { who: 'agent', text: 'Done! Your appointment is now on Monday at 11 AM, and we\u2019ll send you a reminder a day before. Anything else I can help with?' },
+        { who: 'customer', text: 'No, thank you.' },
+        { who: 'agent', text: 'You\u2019re welcome! See you on Monday. Goodbye!' }
+      );
+      currentCall.outcome = 'Rescheduled to Monday 11 AM';
+      currentCall.outcomeClass = 'rescheduled';
+    } else {
+      lines.push(
+        { who: 'customer', text: 'I\u2019m sorry, I can\u2019t make it tomorrow.' },
+        { who: 'agent', text: 'No problem at all. Would you like me to cancel the appointment, or shall I ask our team to call you back to pick a new time?' },
+        { who: 'customer', text: 'Please have the team call me back.' },
+        { who: 'agent', text: 'Certainly! I\u2019ve noted a callback request \u2014 our team will call you within 24 hours. Thank you for your time!' }
+      );
+      currentCall.outcome = 'Callback requested';
+      currentCall.outcomeClass = 'callback';
+    }
+    return lines;
+  }
+
+  function playLines(lines, i){
+    if (state !== 'connected') return;
+    if (i >= lines.length) {
+      later(function(){ endCall(currentCall.outcome, currentCall.outcomeClass); }, 1200);
+      return;
+    }
+    var line = lines[i];
+    if (line.who === 'agent') {
+      var typing = addTyping();
+      later(function(){
+        if (state !== 'connected') return;
+        typing.remove();
+        addLine('agent', line.text);
+        speak(line.text);
+        later(function(){ playLines(lines, i + 1); }, 1300);
+      }, 600);
+    } else {
+      later(function(){
+        if (state !== 'connected') return;
+        addLine('customer', line.text);
+        later(function(){ playLines(lines, i + 1); }, 1300);
+      }, 1100);
+    }
+  }
+
+  function startTimer(){
+    elapsed = 0;
+    timerEl.textContent = '00:00';
+    timerInterval = setInterval(function(){
+      elapsed += 1;
+      timerEl.textContent = fmt(elapsed);
+    }, 1000);
+  }
+
+  function setFormEnabled(on){
+    custNameEl.disabled = !on;
+    custPhoneEl.disabled = !on;
+    callBtn.disabled = !on;
+    agentNameEl.disabled = !on;
+    businessEl.disabled = !on;
+    voiceSelect.disabled = !on;
+    greetingEl.disabled = !on;
+    pathEl.disabled = !on;
+  }
+
+  function startCall(){
+    phoneError.classList.remove('show');
+    phoneError.textContent = '';
+    var name = custNameEl.value.trim();
+    var digits = custPhoneEl.value.replace(/\D/g, '');
+    if (!name) {
+      phoneError.textContent = 'Please enter the customer\u2019s name.';
+      phoneError.classList.add('show');
+      return;
+    }
+    if (digits.length !== 10 || !/^[6-9]/.test(digits)) {
+      phoneError.textContent = 'Please enter a valid 10-digit mobile number.';
+      phoneError.classList.add('show');
+      return;
+    }
+    currentCall = {
+      name: name,
+      phone: digits,
+      path: pathEl.value,
+      agent: (agentNameEl.value || '').trim() || 'Priya',
+      business: (businessEl.value || '').trim() || 'Smile Care Dental Clinic',
+      lines: [],
+      outcome: '',
+      outcomeClass: 'ended'
+    };
+    transcriptEl.innerHTML = '';
+    elapsed = 0;
+    muted = false;
+    muteBtn.textContent = '🎙 Mute';
+    setFormEnabled(false);
+    endBtn.disabled = false;
+    muteBtn.disabled = true;
+    newCallBtn.style.display = 'none';
+
+    state = 'dialing';
+    setStatus('Dialing…', 'Calling ' + name + ' · +91 ' + digits, '');
+    later(function(){
+      if (state !== 'dialing') return;
+      state = 'ringing';
+      setStatus('Ringing…', 'Waiting for ' + name + ' to pick up…', 'ringing');
+      later(function(){
+        if (state !== 'ringing') return;
+        if (currentCall.path === 'noanswer') {
+          setStatus('No answer', name + ' did not pick up.', '');
+          later(function(){ endCall('No answer', 'noanswer'); }, 1200);
+          return;
+        }
+        state = 'connected';
+        startTimer();
+        muteBtn.disabled = false;
+        setStatus('Connected', 'On a call with ' + name + ' · ' + currentCall.business, 'live');
+        var lines = buildScript();
+        playLines(lines, 0);
+      }, 1800);
+    }, 1200);
+  }
+
+  function endCall(outcome, outcomeClass){
+    if (state === 'ended' || state === 'idle') return;
+    clearTimers();
+    stopSpeech();
+    transcriptEl.querySelectorAll('.typing').forEach(function(el){ el.remove(); }); // no stale "speaking…" line
+    var finalOutcome = outcome || 'Ended by you';
+    var finalClass = outcomeClass || 'ended';
+    state = 'ended';
+    setStatus('Call ended', finalOutcome + ' · ' + fmt(elapsed), '');
+    endBtn.disabled = true;
+    muteBtn.disabled = true;
+    newCallBtn.style.display = 'inline-block';
+    setFormEnabled(true); // form usable again right away; New call only clears the panel
+    currentCall.outcome = finalOutcome;
+    currentCall.outcomeClass = finalClass;
+    currentCall.duration = fmt(elapsed);
+    history.unshift(currentCall);
+    renderHistory();
+  }
+
+  function renderHistory(){
+    historyList.innerHTML = '';
+    if (!history.length) {
+      var p = document.createElement('p');
+      p.className = 'empty';
+      p.textContent = 'No calls yet — your first simulated call will appear here with its outcome and transcript.';
+      historyList.appendChild(p);
+      return;
+    }
+    history.forEach(function(c){
+      var item = document.createElement('div');
+      item.className = 'hist-item';
+      var top = document.createElement('div');
+      top.className = 'h-top';
+      var nm = document.createElement('span');
+      nm.className = 'h-name';
+      nm.textContent = c.name;
+      var ph = document.createElement('span');
+      ph.className = 'h-phone';
+      ph.textContent = '+91 ' + c.phone;
+      var badge = document.createElement('span');
+      badge.className = 'badge ' + c.outcomeClass;
+      badge.textContent = c.outcome;
+      top.appendChild(nm);
+      top.appendChild(ph);
+      top.appendChild(badge);
+      var meta = document.createElement('div');
+      meta.className = 'h-meta';
+      meta.textContent = 'Duration ' + (c.duration || '00:00') + ' · Agent: ' + c.agent + ' · ' + c.business;
+      var det = document.createElement('details');
+      var sum = document.createElement('summary');
+      sum.textContent = 'View transcript (' + c.lines.length + ' lines)';
+      det.appendChild(sum);
+      c.lines.forEach(function(l){
+        var d = document.createElement('div');
+        d.className = 'tline ' + (l.who === 'agent' ? 'agent' : 'customer');
+        d.innerHTML = '<span class="ts">' + escapeHtml(l.at) + '</span><span class="who">' + escapeHtml(l.who === 'agent' ? ('Agent — ' + c.agent) : c.name) + '</span>' + escapeHtml(l.text);
+        det.appendChild(d);
+      });
+      item.appendChild(top);
+      item.appendChild(meta);
+      item.appendChild(det);
+      historyList.appendChild(item);
+    });
+  }
+
+  function resetCall(){
+    clearTimers();
+    stopSpeech();
+    state = 'idle';
+    elapsed = 0;
+    currentCall = null;
+    transcriptEl.innerHTML = '<div class="empty">The live transcript will appear here once the call connects.</div>';
+    setStatus('Ready to call', 'Enter a name and number above, then press Call.', '');
+    setFormEnabled(true);
+    endBtn.disabled = true;
+    muteBtn.disabled = true;
+    muteBtn.textContent = '🎙 Mute';
+    newCallBtn.style.display = 'none';
+    phoneError.classList.remove('show');
+  }
+
+  callBtn.addEventListener('click', startCall);
+  custPhoneEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') startCall(); });
+  custNameEl.addEventListener('keydown', function(e){ if (e.key === 'Enter') startCall(); });
+  endBtn.addEventListener('click', function(){
+    if (state === 'connected') endCall('Ended by you', 'ended');
+    else if (state === 'ringing') endCall('Cancelled while ringing', 'ended');
+    else if (state === 'dialing') endCall('Cancelled while dialing', 'ended');
+  });
+  muteBtn.addEventListener('click', function(){
+    muted = !muted;
+    if (muted) { stopSpeech(); muteBtn.textContent = '🔇 Muted'; }
+    else { muteBtn.textContent = '🎙 Mute'; }
+  });
+  newCallBtn.addEventListener('click', resetCall);
+
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.getVoices(); } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>
