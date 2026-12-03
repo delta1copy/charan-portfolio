@@ -1,0 +1,14 @@
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.pyc
+__pycache__/
+
+# Dependencies (if any are added later)
+node_modules/
+
+# Secrets — never commit these
+.env
+.env.local
+*.key
+*.pem
