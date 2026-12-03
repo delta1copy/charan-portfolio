@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ask Charan — AI Agent Demo — Charan Varma</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#ffe9cf;color:#270f03;font-family:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 18px 40px}
+  a.back{color:#270f03;font-weight:700;text-decoration:none}
+  h1{font-family:'Anton',sans-serif;font-size:34px;letter-spacing:.5px;margin:18px 0 4px}
+  .sub{margin:0 0 20px;font-size:16px}
+  .demo-note{background:#FFE500;border:2px solid #270f03;border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px;margin-bottom:20px}
+  .agent-card{background:#1a0e0a;border:3px solid #270f03;border-radius:20px;overflow:hidden;box-shadow:6px 6px 0 #FF5575}
+  .agent-header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#241210;border-bottom:1px solid #3a211a}
+  .agent-avatar{width:44px;height:44px;border-radius:50%;background:#FF8A3D;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+  .agent-header .name{color:#FFF8EC;font-weight:700;font-size:18px;line-height:1.2}
+  .agent-header .status{color:#8fce8f;font-size:13px;line-height:1.3}
+  .agent-header .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4caf50;margin-right:5px}
+  .agent-header .demo-pill{margin-left:auto;background:#FFE500;color:#270f03;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;letter-spacing:.5px;flex:none}
+  .chat{height:380px;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:10px;background:#1a0e0a}
+  .msg{max-width:85%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-line}
+  .msg.agent{background:#2e1a12;color:#FFF8EC;align-self:flex-start;border-bottom-left-radius:4px}
+  .msg.user{background:#FF8A3D;color:#270f03;align-self:flex-end;border-bottom-right-radius:4px;font-weight:600}
+  .msg.typing{color:#c9a98f;font-style:italic}
+  .msg a{color:#FFC24D}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px;background:#1a0e0a}
+  .chips button{padding:7px 13px;font-size:13px;font-weight:700;border:2px solid #FF8A3D;border-radius:99px;background:transparent;color:#FFC24D;cursor:pointer}
+  .chips button:hover{background:#2e1a12}
+  .input-row{display:flex;gap:8px;padding:12px;background:#241210;border-top:1px solid #3a211a}
+  .input-row input{flex:1;padding:11px 14px;font-size:15px;border:1px solid #5a3a2a;border-radius:99px;font-family:inherit;outline:none;background:#1a0e0a;color:#FFF8EC}
+  .input-row input::placeholder{color:#a98a76}
+  .input-row button{padding:0 18px;font-size:15px;font-weight:700;border:none;border-radius:99px;background:#FF8A3D;color:#270f03;cursor:pointer;white-space:nowrap;flex:none}
+  .input-row button:hover{background:#ff9d5c}
+  .restart-wrap{text-align:center;margin-top:14px}
+  .restart-wrap button{padding:9px 18px;font-size:14px;font-weight:700;border:2px solid #270f03;border-radius:99px;background:#fff;color:#270f03;cursor:pointer}
+  .about{margin-top:24px;padding:16px 18px;background:#FFE500;border:2px solid #270f03;border-radius:12px}
+  .about h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 8px}
+  .about ul{margin:8px 0 0;padding-left:20px}
+  .about li{margin-bottom:6px}
+  .about .fine{font-size:14px;margin-top:12px;font-weight:600}
+  footer{margin-top:36px;text-align:center;font-weight:700;border-top:2px solid #270f03;padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to Portfolio</a>
+  <h1>Ask Charan — AI Agent</h1>
+  <p class="sub">Ask this agent anything about Charan — his skills, projects, services, prices or how to reach him — and it answers on the spot.</p>
+  <div class="demo-note">Demo agent: it answers from Charan's real profile using keyword matching, right here in your browser. It is not a live AI model, it sends nothing anywhere, and it stores no data.</div>
+
+  <div class="agent-card">
+    <div class="agent-header">
+      <div class="agent-avatar">🤖</div>
+      <div><div class="name">Ask Charan</div><div class="status"><span class="dot"></span>online · answers instantly</div></div>
+      <span class="demo-pill">DEMO</span>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="chips" id="chips"></div>
+    <div class="input-row">
+      <input type="text" id="userInput" placeholder="Ask about Charan…" autocomplete="off">
+      <button id="sendBtn" type="button">Ask ➤</button>
+    </div>
+  </div>
+  <div class="restart-wrap"><button id="restartBtn" type="button">↻ Restart chat</button></div>
+
+  <div class="about">
+    <h2>About this demo</h2>
+    <ul>
+      <li><b>What it is:</b> a working sample of the kind of AI agent Charan builds — it answers visitor questions from his real profile.</li>
+      <li><b>How it works:</b> your question never leaves this page. The agent matches it to a topic in Charan's profile (skills, projects, services, prices, contact) and replies.</li>
+      <li><b>What it can answer:</b> skills · every project · services &amp; prices · education &amp; internships · certificates · how to contact him.</li>
+      <li><b>What it cannot do:</b> it is a demo, not a live AI model — it only knows what is on Charan's profile, and it says so when you ask something outside it.</li>
+    </ul>
+    <p class="fine">Every fact in the answers comes from Charan's real profile. Nothing is invented.</p>
+  </div>
+
+  <footer>Designed by Charan</footer>
+</div>
+<script>
+(function(){
+  var chat = document.getElementById('chat');
+  var chipsBox = document.getElementById('chips');
+  var input = document.getElementById('userInput');
+  var sendBtn = document.getElementById('sendBtn');
+
+  var CONTACT = 'You can reach Charan here:\n• Email: charancv6@gmail.com\n• Phone / WhatsApp: +91 63058 13983\n• Instagram: @aithinks_diff\nHe is based in Hyderabad (home in Tirupati).';
+
+  var INTENTS = [
+    { keys: ['tirumala','pilgrim','temple','tpt','venkateswara'], answer:
+      'Tirumala Pilgrim Guide — a free guide website for pilgrims, live at tirumala-guide.netlify.app.\nIt has verified darshan timings, room and laddu prices, routes, and the December 2026 programme (Vaikuntha Ekadasi 20 Dec, Dwara Darshan 20–29 Dec), in English and Telugu. No bookings, no TTD photos — information only, checked against official TTD pages.' },
+    { keys: ['max t10','maxt10','cricket','league','t10','tennis ball'], answer:
+      'MAX T10 Cricket League — South India\u2019s biggest tennis-ball cricket league, 30 May – 6 June 2027 in Hyderabad (10 overs a side, 8 states, live on FanCode).\nCharan built the registration prototype for it: players register on the website, see the fee and the league\u2019s own UPI QR, pay, and upload the payment screenshot or UTR. The league verifies payments itself — Charan never touches the money.' },
+    { keys: ['sentiment','capstone','review analysis','reviews'], answer:
+      'Sentiment Analysis — Charan\u2019s B.Tech capstone project.\nBuilt with TF-IDF + Logistic Regression, trained on 360 curated reviews, and it scores 87.67% accuracy on unseen phrasings. Try the live demo on this portfolio — paste a review and it tells you if it sounds positive, negative or neutral.' },
+    { keys: ['whatsapp','whats app','chatbot','chat bot'], answer:
+      'WhatsApp Automation Chatbot — a bot for hostel booking, plots and villas.\nA customer says \u201cHi\u201d, the bot shows a menu (Hostel Booking, Plots, Villas), asks the price range, then collects the name and phone number so the team can call back. It runs on Meta\u2019s WhatsApp API. Try the live demo on this portfolio — it is the full flow, tap by tap.' },
+    { keys: ['aithinks','aithinks_diff','brand','studio'], answer:
+      'AITHINKS_DIFF is Charan\u2019s freelance studio and brand (Instagram: @aithinks_diff).\nThrough it he builds websites, social media posts, resumes and YouTube scripts for shops, institutes and small businesses in Hyderabad — and he posts short AI reels about building with AI.' },
+    { keys: ['youtube','video','shorts','reel'], answer:
+      'YouTube Automation Agent — give it a topic, it delivers a ready video (script, pictures, voiceover and captions, about a minute, vertical for Shorts).\nCharan also writes YouTube scripts as a service: ₹499 for 1 script, ₹1,499 for 5.' },
+    { keys: ['password','cyber','security','hack'], answer:
+      'Password Strength Checker — a cybersecurity demo on this portfolio.\nType a password and it scores the strength, checks the 5 safety rules, and warns about common passwords. Cybersecurity is one of Charan\u2019s main interests — he interned in Cybersecurity at Alfido Tech and holds a Cisco Cybersecurity certificate.' },
+    { keys: ['form builder','formbuilder','dynamic form'], answer:
+      'Dynamic Form Builder — a demo on this portfolio.\nAdd text, email, number, dropdown, checkbox and textarea fields, rename them, mark them required, reorder them by drag-and-drop, and preview the live form with validation. Built with plain HTML, CSS and JavaScript.' },
+    { keys: ['netflix','streaming','clone'], answer:
+      'Netflix Clone (CHARANFLIX) — a demo on this portfolio.\nA responsive streaming home page with live search, a hero banner and rows of posters. All titles are fictional — it is a UI clone built for demonstration, not affiliated with Netflix.' },
+    { keys: ['this agent','this demo','ask charan','ai agent','how do you work','how does this work'], answer:
+      'This is a demo of the kind of AI agent Charan builds.\nIt runs fully in your browser: your question never leaves this page. It matches your words to a topic in Charan\u2019s real profile — skills, projects, services, prices, contact — and answers from that. It is not a live AI model, and it stores nothing.' },
+    { keys: ['website price','how much is a website','cost of a website','website cost','how much for a website','price of a website'], answer:
+      'A website from Charan costs:\n• ₹2,999 — 1-page website\n• ₹5,999 — 3–5 page website\nYou approve a demo first, then pay 50% advance to start. Share your photos, menu and timings and the real site is ready in 2–3 days.' },
+    { keys: ['social media','social post','posts price','instagram post'], answer:
+      'Social media posts:\n• ₹499 for 5 posts\n• ₹999 for 10 posts\nMade for shops and small businesses — ready to post on Instagram.' },
+    { keys: ['resume','cv','linkedin'], answer:
+      'Resume writing:\n• ₹499 — resume\n• ₹999 — resume + LinkedIn profile\nCharan rewrites it around the job you are applying for, in clean one-page form.' },
+    { keys: ['youtube script','script price'], answer:
+      'YouTube scripts:\n• ₹499 for 1 script\n• ₹1,499 for 5 scripts\nTopic in, ready script out — with a hook, structure and a Shorts idea.' },
+    { keys: ['price','pricing','cost','how much','charges','rate','quote'], answer:
+      'Charan\u2019s starter prices:\n• Websites — ₹2,999 (1 page), ₹5,999 (3–5 pages)\n• Social media posts — ₹499 for 5, ₹999 for 10\n• Resume — ₹499 (₹999 with LinkedIn)\n• YouTube scripts — ₹499 for 1, ₹1,499 for 5\nYou approve a demo first, then pay 50% advance to start.' },
+    { keys: ['service','what do you offer','what can you do for me','hire','work with','help me'], answer:
+      'Charan offers 4 services:\n• Simple websites for businesses\n• Social media posts for shops\n• Resume + LinkedIn writing\n• YouTube scripts and Shorts ideas\nHe also builds WhatsApp chatbots and AI agents. Ask me \u201cprices\u201d for the rates, or \u201ccontact\u201d to reach him.' },
+    { keys: ['skill','technolog','stack','language','tools','what can you do'], answer:
+      'Charan\u2019s skills:\n• Web — HTML, CSS, JavaScript, React, Node.js, Tailwind CSS, GSAP animations\n• AI & automation — Gemini AI, Meta WhatsApp API, Python\n• Backend & data — Firebase, SQL, REST APIs\n• Hosting — Netlify, Vercel, GitHub\n• Focus — websites, AI automations, WhatsApp bots, cybersecurity' },
+    { keys: ['project','portfolio','built','work'], answer:
+      'Charan\u2019s projects on this portfolio:\n1. Tirumala Pilgrim Guide (live site)\n2. MAX T10 Cricket League (registration prototype)\n3. Sentiment Analysis capstone (87.67%)\n4. WhatsApp Automation Chatbot\n5. AITHINKS_DIFF freelance studio\n6. YouTube Automation Agent\n7. Password Strength Checker\n8. Dynamic Form Builder\n9. Netflix Clone (demo)\n10. Ask Charan AI Agent — this demo\nAsk me about any one by name and I will tell you more.' },
+    { keys: ['education','degree','college','university','btech','cgpa','study','studied'], answer:
+      'Education:\n• B.Tech CSE, Mohan Babu University, Tirupati (2022–2026) — CGPA 8.34\n• Intermediate, Narayana Junior College (2020–2022) — 69.1%\n• High school, Narayana English Medium (2019–2020) — CGPA 10.0' },
+    { keys: ['internship','experience','worked','alfido','apexplanet'], answer:
+      'Internships:\n• Alfido Tech — Cybersecurity (Aug–Oct 2025)\n• ApexPlanet Software — Web Development (Jul–Sep 2025)\nHe also led the NSS as Student Coordinator and the College Event Wing.' },
+    { keys: ['certificate','certification','aws','cisco','mepro','genai'], answer:
+      'Certificates:\n• AWS Certified Solutions Architect – Associate\n• GenAI Powered Data Analytics Job Simulation\n• Cisco Cybersecurity\n• MePro (Pearson) English, Levels 1–10' },
+    { keys: ['contact','email','phone','call','reach','whatsapp number','number'], answer: CONTACT },
+    { keys: ['where','based','live','location','hyderabad','tirupati','from'], answer:
+      'Charan lives in Hyderabad. His home is in Tirupati. He works with clients across Hyderabad — and online, anywhere.' },
+    { keys: ['who are you','about charan','about yourself','your name','tell me about yourself','introduce'], answer:
+      'I am Ask Charan — a demo agent that answers from Charan Varma\u2019s profile.\nCharan is a B.Tech CSE graduate (Mohan Babu University, Tirupati, CGPA 8.34) from Hyderabad. He builds websites, WhatsApp chatbots and AI agents, and runs the freelance studio AITHINKS_DIFF. Ask me about his skills, projects, services, prices or contact.' },
+    { keys: ['thank','thanks','great','nice','awesome','good job'], answer:
+      'You are welcome! 🙂 If you want to work with Charan, ask me \u201ccontact\u201d and I will share how to reach him.' },
+    { keys: ['hi','hello','hey','namaste','vanakkam','good morning','good evening'], answer:
+      'Hello! 👋 I am Ask Charan. Ask me anything about Charan — his skills, projects, services, prices, or how to contact him. Try one of the suggestions below, or just type your question.' }
+  ];
+
+  var FALLBACK = 'I can only answer from Charan\u2019s profile, and I do not know that one yet.\nTry asking about: his skills · his projects (Tirumala, MAX T10, sentiment analysis, WhatsApp chatbot) · his services and prices · his education and internships · or how to contact him.';
+
+  var CHIPS = [
+    'What are your skills?',
+    'Tell me about the Tirumala project',
+    'How much is a website?',
+    'How do I contact you?',
+    'What services do you offer?',
+    'Tell me about yourself'
+  ];
+
+  var GREETING = 'Hello! 👋 I am Ask Charan. Ask me anything about Charan — his skills, projects, services, prices, or how to contact him. Try one of the suggestions below, or just type your question.';
+
+  function addMsg(text, who){
+    var div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+
+  function answer(q){
+    var text = q.toLowerCase().replace(/[^a-z0-9\s₹]/g, ' ');
+    for (var i = 0; i < INTENTS.length; i++) {
+      var keys = INTENTS[i].keys;
+      for (var j = 0; j < keys.length; j++) {
+        if (text.indexOf(keys[j]) !== -1) return INTENTS[i].answer;
+      }
+    }
+    return FALLBACK;
+  }
+
+  function send(text){
+    var q = (text !== undefined ? text : input.value).trim();
+    if (!q) return;
+    input.value = '';
+    addMsg(q, 'user');
+    var typing = addMsg('Ask Charan is typing…', 'agent typing');
+    setTimeout(function(){
+      typing.remove();
+      addMsg(answer(q), 'agent');
+    }, 500);
+  }
+
+  function showChips(){
+    chipsBox.innerHTML = '';
+    CHIPS.forEach(function(c){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = c;
+      b.addEventListener('click', function(){ send(c); });
+      chipsBox.appendChild(b);
+    });
+  }
+
+  function restart(){
+    chat.innerHTML = '';
+    showChips();
+    setTimeout(function(){ addMsg(GREETING, 'agent'); }, 300);
+  }
+
+  sendBtn.addEventListener('click', function(){ send(); });
+  input.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); });
+  document.getElementById('restartBtn').addEventListener('click', restart);
+
+  restart();
+})();
+</script>
+</body>
+</html>
