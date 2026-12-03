@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhatsApp Chatbot Demo — Charan Varma</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#ffe9cf;color:#270f03;font-family:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 18px 40px}
+  a.back{color:#270f03;font-weight:700;text-decoration:none}
+  h1{font-family:'Anton',sans-serif;font-size:34px;letter-spacing:.5px;margin:18px 0 4px}
+  .sub{margin:0 0 20px;font-size:16px}
+  .demo-note{background:#FFE500;border:2px solid #270f03;border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px;margin-bottom:20px}
+  .phone{max-width:400px;margin:0 auto;background:#0b141a;border:3px solid #270f03;border-radius:32px;padding:10px;box-shadow:6px 6px 0 #FF5575}
+  .phone-screen{background:#ece5dd;border-radius:22px;overflow:hidden}
+  .wa-header{background:#075e54;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+  .wa-avatar{width:38px;height:38px;border-radius:50%;background:#FF5575;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex:none}
+  .wa-header .name{font-weight:700;line-height:1.2}
+  .wa-header .status{font-size:12px;opacity:.85;line-height:1.2}
+  .chat{height:380px;overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:80%;padding:9px 12px;border-radius:12px;font-size:15px;line-height:1.45;white-space:pre-line}
+  .msg.bot{background:#fff;color:#111b21;align-self:flex-start;border-bottom-left-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.15)}
+  .msg.user{background:#d9fdd3;color:#111b21;align-self:flex-end;border-bottom-right-radius:4px;box-shadow:0 1px 1px rgba(0,0,0,.15)}
+  .msg .time{display:block;text-align:right;font-size:11px;color:#8696a0;margin-top:2px}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;padding:0 10px 10px}
+  .quick button{padding:8px 14px;font-size:14px;font-weight:700;border:2px solid #075e54;border-radius:99px;background:#fff;color:#075e54;cursor:pointer}
+  .quick button:hover{background:#d9fdd3}
+  .input-row{display:flex;gap:8px;padding:10px;background:#f0f2f5}
+  .input-row input{flex:1;padding:11px 14px;font-size:15px;border:1px solid #ccc;border-radius:99px;font-family:inherit;outline:none}
+  .input-row button{padding:0 18px;font-size:15px;font-weight:700;border:none;border-radius:99px;background:#00a884;color:#fff;cursor:pointer}
+  .restart-wrap{text-align:center;margin-top:14px}
+  .restart-wrap button{padding:9px 18px;font-size:14px;font-weight:700;border:2px solid #270f03;border-radius:99px;background:#fff;color:#270f03;cursor:pointer}
+  footer{margin-top:36px;text-align:center;font-weight:700;border-top:2px solid #270f03;padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to Portfolio</a>
+  <h1>WhatsApp Chatbot Demo</h1>
+  <p class="sub">Try the bot yourself — say "Hi" and tap through the menu, just like a real customer would.</p>
+  <div class="demo-note">Demo of the WhatsApp automation flow — menu, price range and lead capture. The real bot runs on Meta's WhatsApp API.</div>
+
+  <div class="phone">
+    <div class="phone-screen">
+      <div class="wa-header">
+        <div class="wa-avatar">🏠</div>
+        <div><div class="name">XYZ Properties &amp; Hostels</div><div class="status">online</div></div>
+      </div>
+      <div class="chat" id="chat"></div>
+      <div class="quick" id="quick"></div>
+      <div class="input-row">
+        <input type="text" id="userInput" placeholder="Type a message…" autocomplete="off">
+        <button id="sendBtn" type="button">Send ➤</button>
+      </div>
+    </div>
+  </div>
+  <div class="restart-wrap"><button id="restartBtn" type="button">↻ Restart demo</button></div>
+
+  <footer>Designed by Charan</footer>
+</div>
+<script>
+(function(){
+  var chat = document.getElementById('chat');
+  var quick = document.getElementById('quick');
+  var input = document.getElementById('userInput');
+  var sendBtn = document.getElementById('sendBtn');
+
+  // States: start, menu, plotsSubmenu, landsPrice, askName, askPhone, askRequirement, askHostelDetails, done
+  var state = 'start';
+  var service = '';
+  var lead = { name: '', phone: '' };
+
+  function timeNow(){
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if (h === 0) h = 12;
+    return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  }
+
+  function addMsg(text, who){
+    var div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.textContent = text;
+    var t = document.createElement('span');
+    t.className = 'time';
+    t.textContent = timeNow();
+    div.appendChild(t);
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function bot(text){ setTimeout(function(){ addMsg(text, 'bot'); }, 400); }
+  function user(text){ addMsg(text, 'user'); }
+
+  function showQuick(options){
+    quick.innerHTML = '';
+    options.forEach(function(opt){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = opt.label;
+      b.addEventListener('click', function(){ opt.onTap(); });
+      quick.appendChild(b);
+    });
+  }
+  function clearQuick(){ quick.innerHTML = ''; }
+
+  function showMenu(){
+    state = 'menu';
+    bot('Namaste! 🙏 Welcome to XYZ Properties & Hostels.\nPlease choose an option:');
+    setTimeout(function(){
+      showQuick([
+        { label: '1 · Hostel Booking', onTap: function(){ pickMenu('1'); } },
+        { label: '2 · Plots', onTap: function(){ pickMenu('2'); } },
+        { label: '3 · Villas', onTap: function(){ pickMenu('3'); } },
+        { label: '4 · Something Else', onTap: function(){ pickMenu('4'); } }
+      ]);
+    }, 450);
+  }
+
+  function pickMenu(choice){
+    clearQuick();
+    user(choice === '1' ? '1. Hostel Booking' : choice === '2' ? '2. Plots' : choice === '3' ? '3. Villas' : '4. Something Else');
+    if (choice === '1') {
+      service = 'Hostel Booking';
+      state = 'askHostelDetails';
+      bot('Great! Which city do you want the hostel in, and what is your budget per month? Please type it.');
+    } else if (choice === '2') {
+      service = 'Plots';
+      state = 'plotsSubmenu';
+      bot('Plots — please choose:');
+      setTimeout(function(){
+        showQuick([
+          { label: '1 · Lands', onTap: function(){ pickPlots('1'); } },
+          { label: '2 · Plots', onTap: function(){ pickPlots('2'); } }
+        ]);
+      }, 450);
+    } else if (choice === '3') {
+      service = 'Villas';
+      state = 'askRequirement';
+      bot('Please type your requirement, our team will call you.');
+    } else {
+      service = 'Something Else';
+      state = 'askRequirement';
+      bot('Please type your requirement, our team will call you.');
+    }
+  }
+
+  function pickPlots(choice){
+    clearQuick();
+    if (choice === '1') {
+      user('1. Lands');
+      state = 'landsPrice';
+      bot('Lands — please choose your price range:');
+      setTimeout(function(){
+        showQuick([
+          { label: 'Under ₹10 lakh', onTap: function(){ pickPrice('Under ₹10 lakh'); } },
+          { label: '₹10–25 lakh', onTap: function(){ pickPrice('₹10–25 lakh'); } },
+          { label: '₹25–50 lakh', onTap: function(){ pickPrice('₹25–50 lakh'); } },
+          { label: 'Above ₹50 lakh', onTap: function(){ pickPrice('Above ₹50 lakh'); } }
+        ]);
+      }, 450);
+    } else {
+      user('2. Plots');
+      state = 'askRequirement';
+      bot('Please type your requirement, our team will call you.');
+    }
+  }
+
+  function pickPrice(label){
+    clearQuick();
+    user(label);
+    askName();
+  }
+
+  function askName(){
+    state = 'askName';
+    bot('Thank you! May I have your name, please?');
+  }
+
+  function askPhone(){
+    state = 'askPhone';
+    bot('Thanks, ' + lead.name + '! Please share your 10-digit mobile number.');
+  }
+
+  function finish(){
+    state = 'done';
+    clearQuick();
+    bot('Thank you! Our team will call you shortly. 🙏');
+    setTimeout(function(){
+      showQuick([{ label: '↻ Start again', onTap: restart }]);
+    }, 600);
+  }
+
+  function handlePhone(value){
+    var digits = value.replace(/\D/g, '');
+    if (digits.length === 10) {
+      lead.phone = digits;
+      finish();
+    } else {
+      bot('Phone number sarigga ledu — 10 digits type cheyandi');
+    }
+  }
+
+  function send(){
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    user(text);
+
+    if (state === 'start') {
+      showMenu();
+    } else if (state === 'menu' || state === 'plotsSubmenu' || state === 'landsPrice') {
+      bot('Please tap one of the options above 👆');
+    } else if (state === 'askHostelDetails') {
+      askName();
+    } else if (state === 'askRequirement') {
+      askName();
+    } else if (state === 'askName') {
+      lead.name = text;
+      askPhone();
+    } else if (state === 'askPhone') {
+      handlePhone(text);
+    } else if (state === 'done') {
+      bot('Thank you! Our team will call you shortly. 🙏');
+    }
+  }
+
+  function restart(){
+    chat.innerHTML = '';
+    quick.innerHTML = '';
+    state = 'start';
+    service = '';
+    lead = { name: '', phone: '' };
+    bot('Namaste! 🙏 Type "Hi" to start chatting with XYZ Properties & Hostels.');
+  }
+
+  sendBtn.addEventListener('click', send);
+  input.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); });
+  document.getElementById('restartBtn').addEventListener('click', restart);
+
+  restart();
+})();
+</script>
+</body>
+</html>
