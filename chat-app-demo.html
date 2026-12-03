@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat App — Real-Time Messaging Demo — Charan Varma</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#02060d;color:#d6f4ff;font-family:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(600px 300px at 85% -5%, rgba(0,229,255,.14), transparent 70%),
+    radial-gradient(500px 300px at 5% 110%, rgba(74,222,128,.10), transparent 70%)}
+  .wrap{max-width:680px;margin:0 auto;padding:24px 18px 40px;position:relative}
+  a.back{color:#00e5ff;font-weight:700;text-decoration:none}
+  h1{font-family:'Anton',sans-serif;font-size:34px;letter-spacing:1px;margin:18px 0 4px;color:#fff;line-height:1.1}
+  h1 .cyan{color:#00e5ff}
+  .sub{margin:0 0 20px;font-size:16px;color:#9fd8ea}
+  .demo-note{background:#062a3a;border:2px solid #00e5ff;border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px;margin-bottom:20px;color:#d6f4ff}
+  .demo-note b{color:#00e5ff}
+  .card{background:#04121f;border:2px solid #00e5ff;border-radius:20px;padding:16px;margin-bottom:20px;box-shadow:0 0 24px rgba(0,229,255,.18)}
+  .card h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 12px;color:#fff}
+  .card h2 .green{color:#4ade80}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;font-weight:700;color:#9fd8ea;margin-bottom:4px}
+  .field input{width:100%;padding:10px 12px;font-size:15px;font-family:inherit;border:1px solid #0e4a5e;border-radius:10px;background:#02060d;color:#d6f4ff;outline:none}
+  .field input:focus{border-color:#00e5ff}
+  .field .hint{font-size:13px;color:#7fb8cc;margin-top:4px}
+  .btn{display:inline-block;padding:11px 22px;font-size:15px;font-weight:700;border:none;border-radius:99px;background:#00e5ff;color:#04140a;cursor:pointer;font-family:inherit}
+  .btn:hover{background:#67e8f9}
+  .btn.green{background:#22c55e;color:#04140a}
+  .btn.green:hover{background:#4ade80}
+  .btn.ghost{background:transparent;border:2px solid #00e5ff;color:#00e5ff}
+  .btn.ghost:hover{background:#062a3a}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .error{display:none;color:#fca5a5;font-weight:700;font-size:14px;margin-top:10px}
+  .error.show{display:block}
+  .rooms{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .rooms button{position:relative;flex:1;min-width:90px;padding:10px 8px;font-size:15px;font-weight:700;border:2px solid #0e4a5e;border-radius:99px;background:transparent;color:#9fd8ea;cursor:pointer;font-family:inherit}
+  .rooms button.active{border-color:#00e5ff;color:#00e5ff;background:#062a3a}
+  .rooms .unread{position:absolute;top:-7px;right:6px;min-width:22px;height:22px;border-radius:99px;background:#ef4444;color:#fff;font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 6px}
+  .rooms .unread.show{display:inline-flex}
+  .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#062a3a;border:1px solid #0e4a5e;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+  .who .name{font-weight:700;color:#fff}
+  .who .room{color:#9fd8ea;font-size:14px}
+  .who button{margin-left:auto}
+  .online{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:14px;color:#9fd8ea}
+  .online .lbl{font-weight:700;color:#7fb8cc}
+  .user-chip{display:inline-flex;align-items:center;gap:6px;background:#02060d;border:1px solid #0e4a5e;border-radius:99px;padding:4px 10px;color:#d6f4ff;font-weight:600}
+  .user-chip .dot{width:9px;height:9px;border-radius:50%;background:#4ade80}
+  .tag{font-size:10px;font-weight:700;background:#78350f;color:#fbbf24;border-radius:99px;padding:1px 7px;letter-spacing:.5px}
+  .chatbox{height:340px;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px;background:#02060d;border:1px solid #0e4a5e;border-radius:14px}
+  .chatbox .empty{color:#7fb8cc;font-style:italic;text-align:center;margin-top:120px}
+  .msg{max-width:88%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.5}
+  .msg .who-line{display:block;font-size:12px;font-weight:700;opacity:.9;margin-bottom:2px}
+  .msg .who-line .tag{margin-left:5px}
+  .msg .ts{float:right;font-size:11px;opacity:.6;margin-left:8px}
+  .msg.other{background:#0a2536;color:#d6f4ff;align-self:flex-start;border-bottom-left-radius:4px;border:1px solid #0e4a5e}
+  .msg.mine{background:#14532d;color:#dcfce7;align-self:flex-end;border-bottom-right-radius:4px;border:1px solid #166534}
+  .msg.typing{color:#7fb8cc;font-style:italic;background:transparent;border:none}
+  .msg .dotty i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7fb8cc;margin-right:3px;animation:blink 1s infinite}
+  .msg .dotty i:nth-child(2){animation-delay:.2s}
+  .msg .dotty i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+  .sendrow{display:flex;gap:8px;margin-top:12px}
+  .sendrow input{flex:1;min-width:0;padding:11px 14px;font-size:15px;border:1px solid #0e4a5e;border-radius:99px;font-family:inherit;outline:none;background:#02060d;color:#d6f4ff}
+  .sendrow input::placeholder{color:#6ea8bd}
+  .sendrow button{padding:0 20px;font-size:15px;font-weight:700;border:none;border-radius:99px;background:#22c55e;color:#04140a;cursor:pointer;white-space:nowrap;flex:none;font-family:inherit}
+  .sendrow button:hover{background:#4ade80}
+  .sendrow button:disabled{background:#1d4d2b;color:#7fb8cc;cursor:not-allowed}
+  .locked{text-align:center;padding:26px 10px;color:#9fd8ea}
+  .locked .big{font-family:'Anton',sans-serif;font-size:22px;color:#fff;letter-spacing:.5px;margin-bottom:6px}
+  .about{margin-top:24px;padding:16px 18px;background:#062a3a;border:2px solid #00e5ff;border-radius:12px}
+  .about h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 8px;color:#fff}
+  .about ol{margin:8px 0 0;padding-left:20px}
+  .about li{margin-bottom:6px}
+  .about .fine{font-size:14px;margin-top:12px;font-weight:600;color:#9fd8ea}
+  footer{margin-top:36px;text-align:center;font-weight:700;border-top:2px solid #0e4a5e;padding-top:16px;color:#9fd8ea}
+  @media (max-width:480px){
+    h1{font-size:28px}
+    .chatbox{height:300px}
+    .sendrow button{padding:0 16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to Portfolio</a>
+  <h1>Chat App <span class="cyan">— Real-Time Messaging</span></h1>
+  <p class="sub">Pick a name, join a room and chat — messages appear instantly, people type back, and rooms keep their own conversations. The way a real-time chat app works, simulated in your browser.</p>
+  <div class="demo-note"><b>Built demo — simulated real-time chat.</b> The other users are simulated demo bots (marked "demo" next to their names) — they are not real people. There is no real server, and messages stay in your browser (localStorage). Nothing is sent anywhere.</div>
+
+  <!-- JOIN -->
+  <div class="card" id="joinCard">
+    <h2>Join the chat</h2>
+    <div class="field">
+      <label for="displayName">Your display name</label>
+      <input type="text" id="displayName" placeholder="e.g. Charan" maxlength="20">
+      <div class="hint">Pick any name — it only shows on this page, in this browser.</div>
+    </div>
+    <div class="btnrow">
+      <button class="btn green" id="joinBtn" type="button">Join chat</button>
+    </div>
+    <div class="error" id="joinError"></div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chatView" style="display:none">
+    <div class="who">
+      <span class="name" id="whoName"></span>
+      <span class="room" id="whoRoom"></span>
+      <button class="btn ghost" id="leaveBtn" type="button">Change name</button>
+    </div>
+
+    <div class="rooms" id="roomTabs"></div>
+
+    <div class="online" id="onlineList"></div>
+
+    <div class="card" style="margin-bottom:0">
+      <div class="chatbox" id="chatBox"></div>
+      <div class="sendrow">
+        <input type="text" id="msgInput" placeholder="Type a message…" maxlength="300" autocomplete="off">
+        <button id="sendBtn" type="button">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="lockedCard">
+    <div class="locked">
+      <div class="big">Join to start chatting</div>
+      <div>Pick a display name above — the rooms are already talking.</div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="about">
+    <h2>How it works — the real-time design</h2>
+    <ol>
+      <li><b>WebSocket connection:</b> instead of asking the server "any new messages?" again and again, the browser opens one connection that stays open. The server pushes new messages to you the moment they arrive.</li>
+      <li><b>Rooms (channels):</b> every message belongs to a room. When you join a room, the server sends you that room's history and only that room's new messages.</li>
+      <li><b>Typing indicators:</b> when someone starts typing, the browser sends a tiny "typing" event. The server forwards it to the room, and everyone sees "Ananya is typing…". It stops when they send or pause.</li>
+      <li><b>Message delivery:</b> your message goes to the server, the server saves it to the database, then broadcasts it to everyone in the room — including you, so every screen stays in sync.</li>
+      <li><b>Online presence:</b> the server tracks who is connected and shares the list, so the room shows who is online right now.</li>
+    </ol>
+    <p class="fine">In this demo there is no server — the bots, typing indicators and rooms are simulated in your browser, and messages are saved in localStorage instead of a database.</p>
+  </div>
+
+  <footer>Designed by Charan</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LS_PREFIX = "chat_demo_msgs_";
+  var LS_NAME = "chat_demo_name";
+  var MAX_MSGS = 50;
+
+  var ROOMS = [
+    {id: "general", label: "General"},
+    {id: "tech", label: "Tech"},
+    {id: "random", label: "Random"}
+  ];
+  var BOTS = {
+    ananya: {name: "Ananya", color: "#f472b6", rooms: ["general", "random"], style: "friendly",
+      replies: {
+        greeting: ["Hey! Good to see you here.", "Hi there! How is your day going?", "Hello! Welcome to the room."],
+        project: ["That project sounds interesting — what are you building it with?", "Nice! Are you showing it anywhere yet?", "Projects are the best way to learn, honestly."],
+        job: ["Interviews are stressful, but your projects will do the talking.", "All the best for it! What role is it for?", "Keep applying — the right one comes through."],
+        food: ["Biryani is always the right answer.", "I am hungry just reading that.", "Lunch plans? Count me in."],
+        cricket: ["Cricket talk — finally! Who is your favourite player?", "Did you watch the match yesterday?", "T10 cricket is so much fun to watch."],
+        thanks: ["Anytime!", "Happy to help.", "Of course!"],
+        bye: ["Bye! See you around.", "Take care, see you later!", "Goodbye!"],
+        def: ["That makes sense.", "Hmm, interesting point.", "Tell me more about that.", "I agree with you on that one.", "Ha, that is so true."]
+      },
+      ambient: ["Has anyone tried the new metro line yet?", "Weekend plans, anyone?", "I just finished a book — need a new recommendation.", "Coffee or chai? This is the important question."]
+    },
+    ravi: {name: "Ravi", color: "#38bdf8", rooms: ["general", "tech"], style: "tech",
+      replies: {
+        greeting: ["Hey.", "Hi. What's up?", "Hey there."],
+        project: ["What stack are you using? React or plain JS?", "Ship it. Then improve it.", "Did you deploy it anywhere? A live link matters most."],
+        job: ["For SDE roles, data structures + one solid project is enough to start.", "Practice system design basics too.", "Referrals help more than cold applications."],
+        food: ["I survive on mess food and coffee.", "Food is fuel. Code is life."],
+        cricket: ["I follow scores between builds.", "Cricket + coding is my weekend."],
+        thanks: ["No problem.", "Sure.", "Anytime."],
+        bye: ["Later.", "Bye.", "See you."],
+        def: ["Makes sense.", "True.", "Have you tried reading the docs for that?", "That is a backend problem, I think.", "Ship first, polish later."]
+      },
+      ambient: ["Just pushed a fix — the bug was a missing semicolon.", "Anyone else using TypeScript yet?", "My build finally passed after 3 tries.", "Hot take: dark mode should be the default everywhere."]
+    },
+    sana: {name: "Sana", color: "#a78bfa", rooms: ["general", "random"], style: "casual",
+      replies: {
+        greeting: ["Hiii! How are you?", "Hey hey!", "Hello! Great to see a new face here."],
+        project: ["Ooh, a project! Show us when it is ready.", "I love seeing what people build.", "What inspired you to build that?"],
+        job: ["You have got this!", "Manifesting a good offer for you.", "Interviews are just conversations — you will be fine."],
+        food: ["Food talk is my favourite talk.", "Street food > everything.", "I am craving dosa right now."],
+        cricket: ["I watch cricket only for the last over drama.", "Sixes are the best part, honestly."],
+        thanks: ["You are so welcome!", "Anytime, really.", "Aww, of course!"],
+        bye: ["Bye bye! Take care.", "See you soon!", "Bye!"],
+        def: ["Oh nice!", "That is so cool.", "Wait, really? Tell me more!", "I love that.", "Haha, same."]
+      },
+      ambient: ["Movie night this weekend? I am picking the film.", "Does anyone else keep 50 tabs open?", "Just saw the sunset from my balcony — beautiful.", "Weekend trip idea: somewhere with good food."]
+    },
+    arjun: {name: "Arjun", color: "#4ade80", rooms: ["tech", "random"], style: "jokes",
+      replies: {
+        greeting: ["Yo! Welcome to the chaos.", "Hey! Pull up a chair.", "Hello, human."],
+        project: ["If it works on your machine, it counts. Mostly.", "Add it to the portfolio and call it a day.", "Every great app started as a side project."],
+        job: ["If they ask about your greatest weakness, say 'I debug in production'. Kidding — do not.", "Crack it. Then celebrate with biryani.", "You will do great. Probably. Definitely."],
+        food: ["I would fight for the last piece of biryani.", "Food is the only meeting I never skip."],
+        cricket: ["My fantasy team is the reason I check scores every hour.", "Last over thriller or nothing.", "I called that six before it happened. Obviously."],
+        thanks: ["You are welcome, legend.", "Anytime, champ.", "No worries at all."],
+        bye: ["Catch you later!", "Bye! Do not forget to hydrate.", "Later, alligator."],
+        def: ["Bold move. I respect it.", "That is the way.", "Classic.", "Plot twist: it worked.", "I have seen things. Mostly error messages."]
+      },
+      ambient: ["Why do we call it a bug when it is clearly a feature?", "My code works and I have no idea why.", "Just realised it is Friday. Best news all week.", "Who changed the Wi-Fi password again?"]
+    }
+  };
+
+  function $(id){ return document.getElementById(id); }
+  function load(key, fallback){ try { var v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? fallback : v; } catch(e){ return fallback; } }
+  function save(key, val){ try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
+  function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function tsNow(){ var d = new Date(); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+  function minutesAgo(n){ var d = new Date(Date.now() - n*60000); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+  function uid(){ return "m" + Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36); }
+  function roomBots(roomId){ return Object.keys(BOTS).filter(function(k){ return BOTS[k].rooms.indexOf(roomId) !== -1; }); }
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  var myName = load(LS_NAME, "");
+  var currentRoom = "general";
+  var unread = {general: 0, tech: 0, random: 0};
+  var typingTimer = null;
+  var ambientTimer = null;
+  var replyTimer = null;
+
+  function seedRoom(roomId){
+    var key = LS_PREFIX + roomId;
+    if (load(key, null)) return;
+    var bots = roomBots(roomId);
+    var seed = [];
+    if (roomId === "general") {
+      seed = [
+        {id: uid()+"1", sender: "ananya", text: "Hey everyone! How is your week going?", ts: minutesAgo(12), mine: false},
+        {id: uid()+"2", sender: "ravi", text: "Busy. Shipping a small project today.", ts: minutesAgo(9), mine: false},
+        {id: uid()+"3", sender: "sana", text: "Good luck Ravi! Show us when it is live.", ts: minutesAgo(7), mine: false}
+      ];
+    } else if (roomId === "tech") {
+      seed = [
+        {id: uid()+"1", sender: "ravi", text: "Has anyone deployed on a free tier recently? What worked?", ts: minutesAgo(18), mine: false},
+        {id: uid()+"2", sender: "arjun", text: "I did. It works until it does not. Classic.", ts: minutesAgo(15), mine: false},
+        {id: uid()+"3", sender: "ravi", text: "True. Still better than localhost-only.", ts: minutesAgo(14), mine: false}
+      ];
+    } else {
+      seed = [
+        {id: uid()+"1", sender: "sana", text: "Random thought: the best ideas come while walking.", ts: minutesAgo(21), mine: false},
+        {id: uid()+"2", sender: "arjun", text: "Or while staring at the ceiling at 2 AM.", ts: minutesAgo(19), mine: false},
+        {id: uid()+"3", sender: "ananya", text: "Both are valid. Science says walking helps though.", ts: minutesAgo(16), mine: false}
+      ];
+    }
+    save(key, seed);
+  }
+  ROOMS.forEach(function(r){ seedRoom(r.id); });
+
+  function getMsgs(roomId){ return load(LS_PREFIX + roomId, []); }
+  function setMsgs(roomId, msgs){ save(LS_PREFIX + roomId, msgs.slice(-MAX_MSGS)); }
+
+  function renderTabs(){
+    var tabs = $("roomTabs");
+    tabs.innerHTML = "";
+    ROOMS.forEach(function(r){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = r.id === currentRoom ? "active" : "";
+      b.innerHTML = esc(r.label) + '<span class="unread' + (unread[r.id] > 0 ? " show" : "") + '">' + (unread[r.id] > 9 ? "9+" : unread[r.id]) + '</span>';
+      b.addEventListener("click", function(){ switchRoom(r.id); });
+      tabs.appendChild(b);
+    });
+  }
+
+  function renderOnline(){
+    var box = $("onlineList");
+    box.innerHTML = '<span class="lbl">Online now:</span>';
+    var you = document.createElement("span");
+    you.className = "user-chip";
+    you.innerHTML = '<span class="dot"></span>' + esc(myName) + ' <span style="font-size:11px;color:#7fb8cc">(you)</span>';
+    box.appendChild(you);
+    roomBots(currentRoom).forEach(function(k){
+      var bot = BOTS[k];
+      var chip = document.createElement("span");
+      chip.className = "user-chip";
+      chip.innerHTML = '<span class="dot" style="background:' + bot.color + '"></span>' + esc(bot.name) + ' <span class="tag">demo</span>';
+      box.appendChild(chip);
+    });
+  }
+
+  function renderMessages(){
+    var box = $("chatBox");
+    box.innerHTML = "";
+    var msgs = getMsgs(currentRoom);
+    if (!msgs.length) { box.innerHTML = '<div class="empty">No messages yet — say hello!</div>'; return; }
+    msgs.forEach(function(m){
+      var div = document.createElement("div");
+      div.className = "msg " + (m.mine ? "mine" : "other");
+      var name = m.mine ? esc(myName) : esc(BOTS[m.sender] ? BOTS[m.sender].name : m.sender);
+      var tag = (!m.mine && BOTS[m.sender]) ? ' <span class="tag">demo</span>' : "";
+      div.innerHTML = '<span class="who-line">' + name + tag + '<span class="ts">' + esc(m.ts) + '</span></span>' + esc(m.text);
+      box.appendChild(div);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderAll(){
+    renderTabs();
+    renderOnline();
+    renderMessages();
+    $("whoName").textContent = "You are " + myName;
+    $("whoRoom").textContent = "Room: " + ROOMS.find(function(r){ return r.id === currentRoom; }).label;
+  }
+
+  function switchRoom(roomId){
+    if (roomId === currentRoom) return;
+    currentRoom = roomId;
+    unread[roomId] = 0;
+    renderAll();
+  }
+
+  function showTyping(botKey){
+    hideTyping();
+    var box = $("chatBox");
+    var div = document.createElement("div");
+    div.className = "msg typing";
+    div.id = "typingLine";
+    div.innerHTML = esc(BOTS[botKey].name) + ' <span class="tag">demo</span> is typing <span class="dotty"><i></i><i></i><i></i></span>';
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    typingTimer = setTimeout(hideTyping, 4000);
+  }
+  function hideTyping(){
+    if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+    var t = $("typingLine");
+    if (t) t.remove();
+  }
+
+  function classify(text){
+    var t = text.toLowerCase();
+    if (/\b(hi|hii+|hello|hey|namaste|good morning|good evening)\b/.test(t)) return "greeting";
+    if (/(project|portfolio|website|app|build|code|demo)/.test(t)) return "project";
+    if (/(job|interview|resume|apply|company|offer)/.test(t)) return "job";
+    if (/(food|biryani|lunch|dinner|hungry|eat)/.test(t)) return "food";
+    if (/(cricket|match|ipl|t10|six|batsman)/.test(t)) return "cricket";
+    if (/(thank|thanks|shukriya)/.test(t)) return "thanks";
+    if (/(bye|goodbye|see you|good night)/.test(t)) return "bye";
+    return "def";
+  }
+
+  function botReply(userText){
+    var bots = roomBots(currentRoom);
+    if (!bots.length) return;
+    var botKey = pick(bots);
+    var kind = classify(userText);
+    var bot = BOTS[botKey];
+    var reply = pick(bot.replies[kind] || bot.replies.def);
+    showTyping(botKey);
+    replyTimer = setTimeout(function(){
+      hideTyping();
+      addMessage(botKey, reply, false);
+    }, 1400 + Math.random() * 1600);
+  }
+
+  function ambientMessage(){
+    if (!myName) return;
+    var roomId = pick(ROOMS.map(function(r){ return r.id; }));
+    var bots = roomBots(roomId);
+    if (!bots.length) return;
+    var botKey = pick(bots);
+    var bot = BOTS[botKey];
+    var text = pick(bot.ambient);
+    var msgs = getMsgs(roomId);
+    msgs.push({id: uid(), sender: botKey, text: text, ts: tsNow(), mine: false});
+    setMsgs(roomId, msgs);
+    if (roomId === currentRoom) { renderMessages(); }
+    else { unread[roomId]++; renderTabs(); }
+  }
+
+  function addMessage(sender, text, mine){
+    var msgs = getMsgs(currentRoom);
+    msgs.push({id: uid(), sender: sender, text: text, ts: tsNow(), mine: mine});
+    setMsgs(currentRoom, msgs);
+    renderMessages();
+  }
+
+  function sendMessage(){
+    var input = $("msgInput");
+    var text = input.value.trim();
+    if (!text) return;
+    if (!myName) { alert("Pick a display name and join first."); return; }
+    input.value = "";
+    addMessage("me", text, true);
+    botReply(text);
+  }
+  $("sendBtn").addEventListener("click", sendMessage);
+  $("msgInput").addEventListener("keydown", function(e){ if (e.key === "Enter") sendMessage(); });
+
+  function join(){
+    var name = $("displayName").value.trim();
+    var err = $("joinError");
+    err.textContent = "";
+    err.classList.remove("show");
+    if (!name) { err.textContent = "Please enter a display name to join."; err.classList.add("show"); return; }
+    if (name.length < 2) { err.textContent = "Name must be at least 2 characters."; err.classList.add("show"); return; }
+    myName = name;
+    save(LS_NAME, myName);
+    $("joinCard").style.display = "none";
+    $("lockedCard").style.display = "none";
+    $("chatView").style.display = "block";
+    renderAll();
+    if (!ambientTimer) ambientTimer = setInterval(ambientMessage, 28000);
+    $("msgInput").focus();
+  }
+  $("joinBtn").addEventListener("click", join);
+  $("displayName").addEventListener("keydown", function(e){ if (e.key === "Enter") join(); });
+
+  $("leaveBtn").addEventListener("click", function(){
+    myName = "";
+    try { localStorage.removeItem(LS_NAME); } catch(e){}
+    if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; }
+    if (replyTimer) { clearTimeout(replyTimer); replyTimer = null; }
+    hideTyping();
+    $("chatView").style.display = "none";
+    $("joinCard").style.display = "block";
+    $("lockedCard").style.display = "block";
+    $("displayName").value = "";
+    $("displayName").focus();
+  });
+
+  /* restore name on load (joined state only when a name was saved) */
+  if (myName) {
+    $("displayName").value = myName;
+    join();
+  }
+})();
+</script>
+</body>
+</html>
