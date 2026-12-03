@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Netflix Clone — Charan Varma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #141414; color: #fff; font-family: 'Work Sans', sans-serif; }
+  a { color: #fff; text-decoration: none; }
+  .topbar { display: flex; align-items: center; gap: 28px; padding: 14px 4vw; position: sticky; top: 0; z-index: 50; background: linear-gradient(to bottom, rgba(20,20,20,.95), rgba(20,20,20,.75)); }
+  .wordmark { font-family: 'Anton', sans-serif; color: #E50914; font-size: 28px; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+  .nav { display: flex; gap: 20px; font-size: 14px; font-weight: 600; flex: 1; }
+  .nav a { opacity: .85; }
+  .nav a:hover, .nav a.active { opacity: 1; color: #fff; }
+  .search { background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.4); border-radius: 4px; color: #fff; padding: 7px 10px; font-family: 'Work Sans', sans-serif; font-size: 14px; width: 190px; }
+  .search::placeholder { color: rgba(255,255,255,.6); }
+  .back-link { font-size: 13px; font-weight: 700; color: #FFE500; white-space: nowrap; }
+  @media (max-width: 760px) {
+    .topbar { flex-wrap: wrap; gap: 10px; }
+    .nav { order: 3; flex-basis: 100%; overflow-x: auto; }
+    .search { width: 130px; }
+  }
+  .hero { position: relative; min-height: 62vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 4vw 48px; background: linear-gradient(135deg, #3b0a2e 0%, #1a0b2e 45%, #141414 100%); overflow: hidden; }
+  .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, #141414 4%, transparent 55%), linear-gradient(to right, rgba(20,20,20,.85), transparent 60%); pointer-events: none; }
+  .hero-inner { position: relative; z-index: 2; max-width: 620px; }
+  .hero-tag { color: #E50914; font-weight: 800; letter-spacing: 3px; font-size: 13px; text-transform: uppercase; margin-bottom: 10px; }
+  .hero h1 { font-family: 'Anton', sans-serif; font-size: clamp(42px, 7vw, 84px); line-height: .95; text-transform: uppercase; letter-spacing: 1px; }
+  .hero p { margin: 16px 0 22px; font-size: 16px; line-height: 1.55; color: rgba(255,255,255,.85); max-width: 520px; }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 4px; padding: 11px 24px; font-family: 'Work Sans', sans-serif; font-weight: 800; font-size: 15px; cursor: pointer; }
+  .btn-play { background: #fff; color: #141414; }
+  .btn-play:hover { background: rgba(255,255,255,.8); }
+  .btn-info { background: rgba(109,109,110,.7); color: #fff; }
+  .btn-info:hover { background: rgba(109,109,110,.5); }
+  .hero-note { margin-top: 14px; font-size: 13px; color: rgba(255,255,255,.65); min-height: 18px; }
+  .rows { padding: 8px 4vw 30px; }
+  .row { margin-bottom: 26px; }
+  .row h2 { font-size: 19px; font-weight: 800; margin-bottom: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  @media (max-width: 1000px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+  .card { aspect-ratio: 2 / 3; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; transition: transform .25s ease, box-shadow .25s ease; overflow: hidden; position: relative; }
+  .card:hover { transform: scale(1.06); box-shadow: 0 8px 24px rgba(0,0,0,.6); z-index: 3; }
+  .card .genre { font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; opacity: .85; margin-bottom: 4px; }
+  .card .t { font-family: 'Anton', sans-serif; font-size: 19px; line-height: 1.05; text-transform: uppercase; letter-spacing: .5px; }
+  .card .y { font-size: 12px; opacity: .75; margin-top: 4px; }
+  .no-results { display: none; padding: 30px 0; text-align: center; color: rgba(255,255,255,.7); font-size: 16px; }
+  .about { margin: 10px 4vw 0; background: #FFE500; color: #270f03; border-radius: 12px; padding: 18px 20px; }
+  .about h2 { font-family: 'Anton', sans-serif; font-size: 20px; letter-spacing: .5px; margin-bottom: 8px; text-transform: uppercase; }
+  .about p { font-size: 15px; line-height: 1.6; }
+  .disclaimer { text-align: center; font-size: 13px; color: rgba(255,255,255,.6); padding: 22px 4vw 8px; }
+  footer { text-align: center; padding: 10px 4vw 34px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.75); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="wordmark" href="./index.html">Charanflix</a>
+  <nav class="nav">
+    <a href="#" class="active" data-filter="all">Home</a>
+    <a href="#" data-filter="tv">TV Shows</a>
+    <a href="#" data-filter="movie">Movies</a>
+    <a href="#" data-filter="mylist">My List</a>
+  </nav>
+  <input class="search" id="searchBox" type="search" placeholder="Search titles…" aria-label="Search titles">
+  <a class="back-link" href="./index.html">&larr; Back to Portfolio</a>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">Charanflix Original</div>
+    <h1>Midnight Metro</h1>
+    <p>A night-shift driver on the last metro discovers a passenger who knows every stop before it happens. One route. One secret. No way off.</p>
+    <div class="hero-btns">
+      <button class="btn btn-play" id="playBtn">&#9654; Play</button>
+      <button class="btn btn-info" id="infoBtn">More Info</button>
+    </div>
+    <div class="hero-note" id="heroNote"></div>
+  </div>
+</section>
+
+<main class="rows" id="rows">
+  <div class="no-results" id="noResults">No titles match your search. Try another word.</div>
+
+  <section class="row" data-row="trending">
+    <h2>Trending Now</h2>
+    <div class="cards">
+      <div class="card" data-kind="movie" data-title="Midnight Metro" style="background: linear-gradient(160deg,#0f2027,#2c5364);"><span class="genre">Thriller</span><span class="t">Midnight Metro</span><span class="y">2026 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="The Last Signal" style="background: linear-gradient(160deg,#42275a,#734b6d);"><span class="genre">Sci-Fi</span><span class="t">The Last Signal</span><span class="y">2025 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="Harbour Lights" style="background: linear-gradient(160deg,#134e5e,#71b280);"><span class="genre">Drama</span><span class="t">Harbour Lights</span><span class="y">2026 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="Kitchen Wars" style="background: linear-gradient(160deg,#8e2de2,#ff6a00);"><span class="genre">Comedy</span><span class="t">Kitchen Wars</span><span class="y">2025 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="Dust Road" style="background: linear-gradient(160deg,#603813,#b29f94);"><span class="genre">Action</span><span class="t">Dust Road</span><span class="y">2026 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="Paper Lanterns" style="background: linear-gradient(160deg,#c33764,#1d2671);"><span class="genre">Romance</span><span class="t">Paper Lanterns</span><span class="y">2024 &middot; TV Show</span></div>
+    </div>
+  </section>
+
+  <section class="row" data-row="action">
+    <h2>Action</h2>
+    <div class="cards">
+      <div class="card" data-kind="movie" data-title="Dust Road" style="background: linear-gradient(160deg,#603813,#b29f94);"><span class="genre">Action</span><span class="t">Dust Road</span><span class="y">2026 &middot; Movie</span></div>
+      <div class="card" data-kind="movie" data-title="Red Horizon" style="background: linear-gradient(160deg,#200122,#6f0000);"><span class="genre">Action</span><span class="t">Red Horizon</span><span class="y">2025 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="Sky Patrol" style="background: linear-gradient(160deg,#000428,#004e92);"><span class="genre">Action</span><span class="t">Sky Patrol</span><span class="y">2026 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="Iron Tide" style="background: linear-gradient(160deg,#232526,#414345);"><span class="genre">Action</span><span class="t">Iron Tide</span><span class="y">2024 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="Border Line" style="background: linear-gradient(160deg,#3a1c71,#d76d77);"><span class="genre">Action</span><span class="t">Border Line</span><span class="y">2025 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="Night Shift" style="background: linear-gradient(160deg,#141e30,#355c7d);"><span class="genre">Action</span><span class="t">Night Shift</span><span class="y">2026 &middot; Movie</span></div>
+    </div>
+  </section>
+
+  <section class="row" data-row="comedy">
+    <h2>Comedy</h2>
+    <div class="cards">
+      <div class="card" data-kind="tv" data-title="Kitchen Wars" style="background: linear-gradient(160deg,#8e2de2,#ff6a00);"><span class="genre">Comedy</span><span class="t">Kitchen Wars</span><span class="y">2025 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="The Wrong Wedding" style="background: linear-gradient(160deg,#ff9966,#ff5e62);"><span class="genre">Comedy</span><span class="t">The Wrong Wedding</span><span class="y">2026 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="Flat 303" style="background: linear-gradient(160deg,#43cea2,#185a9d);"><span class="genre">Comedy</span><span class="t">Flat 303</span><span class="y">2024 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="Uncle's Taxi" style="background: linear-gradient(160deg,#f7971e,#ffd200);"><span class="genre">Comedy</span><span class="t">Uncle's Taxi</span><span class="y">2025 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="Office Monsoon" style="background: linear-gradient(160deg,#614385,#516395);"><span class="genre">Comedy</span><span class="t">Office Monsoon</span><span class="y">2026 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="Grandma's App" style="background: linear-gradient(160deg,#aa076b,#61045f);"><span class="genre">Comedy</span><span class="t">Grandma's App</span><span class="y">2025 &middot; Movie</span></div>
+    </div>
+  </section>
+
+  <section class="row" data-row="drama">
+    <h2>Drama</h2>
+    <div class="cards">
+      <div class="card" data-kind="movie" data-title="Harbour Lights" style="background: linear-gradient(160deg,#134e5e,#71b280);"><span class="genre">Drama</span><span class="t">Harbour Lights</span><span class="y">2026 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="Paper Lanterns" style="background: linear-gradient(160deg,#c33764,#1d2671);"><span class="genre">Romance</span><span class="t">Paper Lanterns</span><span class="y">2024 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="The Long Monsoon" style="background: linear-gradient(160deg,#16222a,#3a6073);"><span class="genre">Drama</span><span class="t">The Long Monsoon</span><span class="y">2025 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="Second Innings" style="background: linear-gradient(160deg,#360033,#0b8793);"><span class="genre">Drama</span><span class="t">Second Innings</span><span class="y">2026 &middot; TV Show</span></div>
+      <div class="card" data-kind="movie" data-title="Old Post Office" style="background: linear-gradient(160deg,#654ea3,#eaafc8);"><span class="genre">Drama</span><span class="t">Old Post Office</span><span class="y">2024 &middot; Movie</span></div>
+      <div class="card" data-kind="tv" data-title="River Road" style="background: linear-gradient(160deg,#093637,#16a085);"><span class="genre">Drama</span><span class="t">River Road</span><span class="y">2025 &middot; TV Show</span></div>
+    </div>
+  </section>
+</main>
+
+<div class="about">
+  <h2>About this project</h2>
+  <p>Developed a responsive Netflix UI clone with modern layout and navigation; used Git for version control. This page is a working demo of that project — the navigation, live search and title rows all run in your browser. All titles and posters are fictional and made with CSS; no real Netflix images or content are used.</p>
+</div>
+
+<p class="disclaimer">UI clone built for demonstration. Not affiliated with Netflix.</p>
+<footer>Designed by Charan</footer>
+
+<script>
+(function () {
+  var searchBox = document.getElementById('searchBox');
+  var noResults = document.getElementById('noResults');
+  var heroNote = document.getElementById('heroNote');
+  var myList = [];
+  var currentFilter = 'all';
+
+  function applyFilters() {
+    var q = (searchBox.value || '').trim().toLowerCase();
+    var anyVisible = false;
+    document.querySelectorAll('.row').forEach(function (row) {
+      var rowVisible = false;
+      row.querySelectorAll('.card').forEach(function (card) {
+        var title = (card.dataset.title || '').toLowerCase();
+        var kind = card.dataset.kind || '';
+        var matchesSearch = !q || title.indexOf(q) !== -1;
+        var matchesFilter = currentFilter === 'all' ||
+          (currentFilter === 'mylist' ? myList.indexOf(card.dataset.title) !== -1 : kind === currentFilter);
+        var show = matchesSearch && matchesFilter;
+        card.style.display = show ? '' : 'none';
+        if (show) { rowVisible = true; anyVisible = true; }
+      });
+      row.style.display = rowVisible ? '' : 'none';
+    });
+    noResults.style.display = anyVisible ? 'none' : 'block';
+  }
+
+  searchBox.addEventListener('input', applyFilters);
+
+  document.querySelectorAll('.nav a[data-filter]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      document.querySelectorAll('.nav a').forEach(function (a) { a.classList.remove('active'); });
+      link.classList.add('active');
+      currentFilter = link.dataset.filter;
+      applyFilters();
+    });
+  });
+
+  document.getElementById('playBtn').addEventListener('click', function () {
+    heroNote.textContent = 'This is a UI demo — "Midnight Metro" is a fictional title, so there is no video to play.';
+  });
+  document.getElementById('infoBtn').addEventListener('click', function () {
+    heroNote.textContent = 'Midnight Metro — fictional thriller, 2026. A night-shift driver, a passenger who knows the future, and one last route.';
+  });
+
+  document.querySelectorAll('.card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      var title = card.dataset.title;
+      var i = myList.indexOf(title);
+      if (i === -1) { myList.push(title); heroNote.textContent = '"' + title + '" added to My List.'; }
+      else { myList.splice(i, 1); heroNote.textContent = '"' + title + '" removed from My List.'; }
+      if (currentFilter === 'mylist') applyFilters();
+    });
+  });
+})();
+</script>
+</body>
+</html>
