@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic Form Builder — Charan Varma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #ffe9cf; color: #270f03; font-family: 'Work Sans', sans-serif; padding: 24px 16px 40px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  a.back { color: #270f03; font-weight: 700; text-decoration: none; font-size: 15px; }
+  a.back:hover { text-decoration: underline; }
+  h1 { font-family: 'Anton', sans-serif; font-size: clamp(34px, 6vw, 54px); letter-spacing: .5px; margin: 14px 0 6px; text-transform: uppercase; }
+  .sub { font-size: 17px; line-height: 1.5; margin-bottom: 24px; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: #fff; border: 2.5px solid #270f03; border-radius: 14px; padding: 20px; box-shadow: 5px 5px 0 #FFE500; }
+  .panel h2 { font-family: 'Anton', sans-serif; font-size: 22px; letter-spacing: .5px; margin-bottom: 14px; text-transform: uppercase; }
+  .add-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .add-btn { background: #270f03; color: #fff; border: 2px solid #270f03; border-radius: 999px; padding: 8px 14px; font-family: 'Work Sans', sans-serif; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .add-btn:hover { background: #FF5575; border-color: #FF5575; }
+  .field-item { border: 2px solid #270f03; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff8ec; cursor: grab; }
+  .field-item.dragging { opacity: .45; }
+  .field-item.drag-over { border-color: #FF5575; border-style: dashed; }
+  .field-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .field-top .drag-handle { cursor: grab; font-size: 18px; color: #270f03; opacity: .6; user-select: none; }
+  .field-label { flex: 1; min-width: 120px; border: 2px solid #270f03; border-radius: 8px; padding: 7px 10px; font-family: 'Work Sans', sans-serif; font-size: 14px; font-weight: 600; background: #fff; }
+  .icon-btn { background: #fff; border: 2px solid #270f03; border-radius: 8px; width: 32px; height: 32px; font-size: 15px; cursor: pointer; line-height: 1; font-weight: 800; }
+  .icon-btn:hover { background: #FFE500; }
+  .icon-btn.del:hover { background: #FF5575; color: #fff; }
+  .field-meta { display: flex; gap: 14px; align-items: center; margin-top: 9px; font-size: 13px; font-weight: 600; }
+  .field-meta label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .field-type { color: #270f03; opacity: .65; }
+  .empty-note { color: #270f03; opacity: .7; font-size: 14px; line-height: 1.5; }
+  .preview-form { display: flex; flex-direction: column; gap: 14px; }
+  .preview-field label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 5px; }
+  .preview-field label .req { color: #FF5575; }
+  .preview-field input, .preview-field select, .preview-field textarea { width: 100%; border: 2px solid #270f03; border-radius: 8px; padding: 10px 12px; font-family: 'Work Sans', sans-serif; font-size: 15px; background: #fff; }
+  .preview-field input.err, .preview-field select.err, .preview-field textarea.err { border-color: #FF5575; background: #fff0f2; }
+  .preview-field .check-row { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 15px; }
+  .preview-field .check-row input { width: 18px; height: 18px; }
+  .preview-field textarea { min-height: 80px; resize: vertical; }
+  .submit-btn { background: #FF5575; color: #fff; border: 2.5px solid #270f03; border-radius: 10px; padding: 13px; font-family: 'Work Sans', sans-serif; font-weight: 800; font-size: 16px; cursor: pointer; box-shadow: 3px 3px 0 #270f03; }
+  .submit-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #270f03; }
+  .msg { border-radius: 10px; padding: 12px 14px; font-weight: 700; font-size: 15px; display: none; }
+  .msg.ok { display: block; background: #e6f7e6; border: 2px solid #1e7d32; color: #1e7d32; }
+  .msg.bad { display: block; background: #fff0f2; border: 2px solid #FF5575; color: #b3122e; }
+  .about { margin-top: 22px; background: #FFE500; border: 2.5px solid #270f03; border-radius: 14px; padding: 18px 20px; box-shadow: 5px 5px 0 #270f03; }
+  .about h2 { font-family: 'Anton', sans-serif; font-size: 20px; letter-spacing: .5px; margin-bottom: 8px; text-transform: uppercase; }
+  .about p { font-size: 15px; line-height: 1.6; }
+  footer { text-align: center; margin-top: 36px; font-size: 14px; font-weight: 600; color: #270f03; opacity: .8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./index.html">&larr; Back to Portfolio</a>
+  <h1>Dynamic Form Builder</h1>
+  <p class="sub">Add fields, drag them into order, and watch the live preview update.</p>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>Build your form</h2>
+      <div class="add-row" id="addRow">
+        <button class="add-btn" data-type="text">+ Text</button>
+        <button class="add-btn" data-type="email">+ Email</button>
+        <button class="add-btn" data-type="number">+ Number</button>
+        <button class="add-btn" data-type="dropdown">+ Dropdown</button>
+        <button class="add-btn" data-type="checkbox">+ Checkbox</button>
+        <button class="add-btn" data-type="textarea">+ Textarea</button>
+      </div>
+      <div id="fieldList"></div>
+      <p class="empty-note" id="emptyNote">No fields yet. Add a field above to start building your form. Drag a field by its handle, or use the up/down buttons to reorder.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Live preview</h2>
+      <form class="preview-form" id="previewForm" novalidate>
+        <div id="previewFields"></div>
+        <p class="empty-note" id="previewEmpty">Your form preview will appear here.</p>
+        <button type="submit" class="submit-btn" id="submitBtn" style="display:none;">Submit form</button>
+        <div class="msg" id="msg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="about">
+    <h2>About this project</h2>
+    <p>Built a dynamic form builder using HTML, CSS, and JavaScript, with drag-and-drop fields, live preview, and client-side validation. This page is a working demo of that project — everything you build above runs in your browser, and nothing you type leaves this page.</p>
+  </div>
+
+  <footer>Designed by Charan</footer>
+</div>
+
+<script>
+(function () {
+  var fields = [];
+  var nextId = 1;
+  var TYPE_LABELS = { text: 'Text', email: 'Email', number: 'Number', dropdown: 'Dropdown', checkbox: 'Checkbox', textarea: 'Textarea' };
+  var TYPE_PLACEHOLDERS = { text: 'Type your answer…', email: 'name@example.com', number: '0', dropdown: '', checkbox: '', textarea: 'Write a longer answer…' };
+
+  var fieldList = document.getElementById('fieldList');
+  var emptyNote = document.getElementById('emptyNote');
+  var previewFields = document.getElementById('previewFields');
+  var previewEmpty = document.getElementById('previewEmpty');
+  var submitBtn = document.getElementById('submitBtn');
+  var msg = document.getElementById('msg');
+
+  function defaultLabel(type) {
+    var n = fields.filter(function (f) { return f.type === type; }).length + 1;
+    return TYPE_LABELS[type] + ' field ' + n;
+  }
+
+  function addField(type) {
+    fields.push({ id: nextId++, type: type, label: defaultLabel(type), required: false });
+    render();
+  }
+
+  function render() {
+    fieldList.innerHTML = '';
+    emptyNote.style.display = fields.length ? 'none' : 'block';
+
+    fields.forEach(function (f, i) {
+      var item = document.createElement('div');
+      item.className = 'field-item';
+      item.draggable = true;
+      item.dataset.id = f.id;
+
+      var top = document.createElement('div');
+      top.className = 'field-top';
+
+      var handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.textContent = '⠿';
+      handle.title = 'Drag to reorder';
+      top.appendChild(handle);
+
+      var input = document.createElement('input');
+      input.className = 'field-label';
+      input.type = 'text';
+      input.value = f.label;
+      input.setAttribute('aria-label', 'Field label');
+      input.addEventListener('input', function () { f.label = input.value; renderPreview(); });
+      top.appendChild(input);
+
+      var up = document.createElement('button');
+      up.className = 'icon-btn'; up.type = 'button'; up.textContent = '↑'; up.title = 'Move up';
+      up.addEventListener('click', function () { moveField(i, -1); });
+      top.appendChild(up);
+
+      var down = document.createElement('button');
+      down.className = 'icon-btn'; down.type = 'button'; down.textContent = '↓'; down.title = 'Move down';
+      down.addEventListener('click', function () { moveField(i, 1); });
+      top.appendChild(down);
+
+      var del = document.createElement('button');
+      del.className = 'icon-btn del'; del.type = 'button'; del.textContent = '×'; del.title = 'Delete field';
+      del.addEventListener('click', function () { fields.splice(i, 1); render(); });
+      top.appendChild(del);
+
+      var meta = document.createElement('div');
+      meta.className = 'field-meta';
+      var typeSpan = document.createElement('span');
+      typeSpan.className = 'field-type';
+      typeSpan.textContent = TYPE_LABELS[f.type];
+      meta.appendChild(typeSpan);
+      var reqLabel = document.createElement('label');
+      var req = document.createElement('input');
+      req.type = 'checkbox';
+      req.checked = f.required;
+      req.addEventListener('change', function () { f.required = req.checked; renderPreview(); });
+      reqLabel.appendChild(req);
+      reqLabel.appendChild(document.createTextNode('Required'));
+      meta.appendChild(reqLabel);
+
+      item.appendChild(top);
+      item.appendChild(meta);
+
+      item.addEventListener('dragstart', function (e) {
+        e.dataTransfer.setData('text/plain', String(f.id));
+        item.classList.add('dragging');
+      });
+      item.addEventListener('dragend', function () { item.classList.remove('dragging'); });
+      item.addEventListener('dragover', function (e) { e.preventDefault(); item.classList.add('drag-over'); });
+      item.addEventListener('dragleave', function () { item.classList.remove('drag-over'); });
+      item.addEventListener('drop', function (e) {
+        e.preventDefault();
+        item.classList.remove('drag-over');
+        var draggedId = parseInt(e.dataTransfer.getData('text/plain'), 10);
+        if (draggedId === f.id) return;
+        var from = fields.findIndex(function (x) { return x.id === draggedId; });
+        if (from < 0) return;
+        var moved = fields.splice(from, 1)[0];
+        var to = fields.findIndex(function (x) { return x.id === f.id; });
+        fields.splice(to, 0, moved);
+        render();
+      });
+
+      fieldList.appendChild(item);
+    });
+
+    renderPreview();
+  }
+
+  function moveField(i, dir) {
+    var j = i + dir;
+    if (j < 0 || j >= fields.length) return;
+    var tmp = fields[i]; fields[i] = fields[j]; fields[j] = tmp;
+    render();
+  }
+
+  function renderPreview() {
+    previewFields.innerHTML = '';
+    previewEmpty.style.display = fields.length ? 'none' : 'block';
+    submitBtn.style.display = fields.length ? 'block' : 'none';
+    msg.className = 'msg';
+    msg.textContent = '';
+
+    fields.forEach(function (f) {
+      var wrap = document.createElement('div');
+      wrap.className = 'preview-field';
+      var label = document.createElement('label');
+      label.textContent = f.label || '(Untitled field)';
+      if (f.required) {
+        var star = document.createElement('span');
+        star.className = 'req';
+        star.textContent = ' *';
+        label.appendChild(star);
+      }
+      wrap.appendChild(label);
+
+      var ctrl;
+      if (f.type === 'dropdown') {
+        ctrl = document.createElement('select');
+        var opt0 = document.createElement('option');
+        opt0.value = '';
+        opt0.textContent = 'Choose an option…';
+        ctrl.appendChild(opt0);
+        ['Option 1', 'Option 2', 'Option 3'].forEach(function (o) {
+          var opt = document.createElement('option');
+          opt.value = o; opt.textContent = o;
+          ctrl.appendChild(opt);
+        });
+      } else if (f.type === 'textarea') {
+        ctrl = document.createElement('textarea');
+        ctrl.placeholder = TYPE_PLACEHOLDERS.textarea;
+      } else if (f.type === 'checkbox') {
+        var row = document.createElement('div');
+        row.className = 'check-row';
+        ctrl = document.createElement('input');
+        ctrl.type = 'checkbox';
+        var span = document.createElement('span');
+        span.textContent = f.label || 'Checkbox';
+        row.appendChild(ctrl);
+        row.appendChild(span);
+        wrap.removeChild(label);
+        wrap.appendChild(row);
+        previewFields.appendChild(wrap);
+        return;
+      } else {
+        ctrl = document.createElement('input');
+        ctrl.type = f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : 'text';
+        ctrl.placeholder = TYPE_PLACEHOLDERS[f.type] || '';
+      }
+      ctrl.dataset.fieldId = f.id;
+      ctrl.dataset.required = f.required ? '1' : '';
+      ctrl.dataset.fieldType = f.type;
+      wrap.appendChild(ctrl);
+      previewFields.appendChild(wrap);
+    });
+  }
+
+  document.getElementById('addRow').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-type]');
+    if (btn) addField(btn.dataset.type);
+  });
+
+  document.getElementById('previewForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var errors = [];
+    var ctrls = previewFields.querySelectorAll('[data-field-id]');
+    ctrls.forEach(function (c) {
+      c.classList.remove('err');
+      var req = c.dataset.required === '1';
+      var val = (c.value || '').trim();
+      if (req && !val) {
+        c.classList.add('err');
+        errors.push('a required field is empty');
+      } else if (val && c.dataset.fieldType === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+        c.classList.add('err');
+        errors.push('an email field does not look like an email');
+      }
+    });
+    var checks = previewFields.querySelectorAll('input[type="checkbox"]');
+    var hasRequiredCheck = fields.some(function (f) { return f.type === 'checkbox' && f.required; });
+    if (hasRequiredCheck) {
+      var anyChecked = false;
+      checks.forEach(function (c) { if (c.checked) anyChecked = true; });
+      if (!anyChecked) errors.push('a required checkbox is not ticked');
+    }
+    if (errors.length) {
+      msg.className = 'msg bad';
+      msg.textContent = 'Please fix this before submitting: ' + errors[0] + '.';
+    } else {
+      msg.className = 'msg ok';
+      msg.textContent = 'Success! Your form passed validation. (Demo only — nothing was sent anywhere.)';
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
