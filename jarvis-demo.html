@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS — Personal AI Assistant Demo — Charan Varma</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#02060d;color:#d6f4ff;font-family:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(600px 300px at 85% -5%, rgba(0,229,255,.14), transparent 70%),
+    radial-gradient(500px 300px at 5% 110%, rgba(255,138,61,.10), transparent 70%)}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 18px 40px;position:relative}
+  a.back{color:#00e5ff;font-weight:700;text-decoration:none}
+  h1{font-family:'Anton',sans-serif;font-size:34px;letter-spacing:1px;margin:18px 0 4px;color:#fff}
+  h1 .cyan{color:#00e5ff}
+  .sub{margin:0 0 20px;font-size:16px;color:#9fd8ea}
+  .demo-note{background:#062a3a;border:2px solid #00e5ff;border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px;margin-bottom:20px;color:#d6f4ff}
+  .demo-note b{color:#00e5ff}
+  .hud{display:flex;align-items:center;gap:16px;background:#04121f;border:2px solid #00e5ff;border-radius:20px;padding:16px;box-shadow:0 0 24px rgba(0,229,255,.25);margin-bottom:20px}
+  .core{width:86px;height:86px;flex:none;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 50%, #e6fbff 0%, #00e5ff 34%, #0369a1 62%, #04121f 78%);
+    box-shadow:0 0 30px rgba(0,229,255,.65), inset 0 0 18px rgba(255,255,255,.55);
+    animation:pulse 2.6s ease-in-out infinite}
+  .core::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px dashed rgba(0,229,255,.55);animation:spin 14s linear infinite}
+  .core::after{content:"";position:absolute;inset:-24px;border-radius:50%;border:1px solid rgba(0,229,255,.25)}
+  .core span{font-family:'Anton',sans-serif;font-size:15px;letter-spacing:1px;color:#03202e}
+  @keyframes pulse{0%,100%{box-shadow:0 0 22px rgba(0,229,255,.45), inset 0 0 18px rgba(255,255,255,.55)}50%{box-shadow:0 0 42px rgba(0,229,255,.85), inset 0 0 22px rgba(255,255,255,.7)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hud .sys{flex:1;min-width:0}
+  .hud .sys .name{font-weight:700;font-size:18px;color:#fff;line-height:1.2}
+  .hud .sys .status{font-size:13px;color:#4ade80;line-height:1.4}
+  .hud .sys .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:5px}
+  .hud .clock{font-family:'Anton',sans-serif;font-size:20px;color:#00e5ff;letter-spacing:1px;text-align:right;line-height:1.15;white-space:nowrap}
+  .hud .clock small{display:block;font-family:'Work Sans',sans-serif;font-size:11px;color:#9fd8ea;letter-spacing:.5px}
+  .agent-card{background:#04121f;border:2px solid #00e5ff;border-radius:20px;overflow:hidden;box-shadow:0 0 24px rgba(0,229,255,.25)}
+  .agent-header{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#062a3a;border-bottom:1px solid #0e4a5e}
+  .agent-header .name{color:#fff;font-weight:700;font-size:18px;line-height:1.2}
+  .agent-header .status{color:#4ade80;font-size:13px;line-height:1.3}
+  .agent-header .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:5px}
+  .agent-header .demo-pill{margin-left:auto;background:#FFE500;color:#270f03;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;letter-spacing:.5px;flex:none}
+  .chat{height:380px;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:10px;background:#02060d}
+  .msg{max-width:85%;padding:10px 13px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-line}
+  .msg.agent{background:#0a2536;color:#d6f4ff;align-self:flex-start;border-bottom-left-radius:4px;border:1px solid #0e4a5e}
+  .msg.user{background:#00e5ff;color:#03202e;align-self:flex-end;border-bottom-right-radius:4px;font-weight:600}
+  .msg.typing{color:#7fb8cc;font-style:italic}
+  .msg a{color:#ffb37a;font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px;background:#02060d}
+  .chips button{padding:7px 13px;font-size:13px;font-weight:700;border:2px solid #00e5ff;border-radius:99px;background:transparent;color:#00e5ff;cursor:pointer}
+  .chips button:hover{background:#062a3a}
+  .input-row{display:flex;gap:8px;padding:12px;background:#062a3a;border-top:1px solid #0e4a5e}
+  .input-row input{flex:1;min-width:0;padding:11px 14px;font-size:15px;border:1px solid #0e4a5e;border-radius:99px;font-family:inherit;outline:none;background:#02060d;color:#d6f4ff}
+  .input-row input::placeholder{color:#6ea8bd}
+  .input-row button{padding:0 16px;font-size:15px;font-weight:700;border:none;border-radius:99px;background:#00e5ff;color:#03202e;cursor:pointer;white-space:nowrap;flex:none}
+  .input-row button:hover{background:#5ff0ff}
+  .input-row button.mic{background:transparent;border:2px solid #ff8a3d;color:#ff8a3d;padding:0 12px;font-size:18px}
+  .input-row button.mic.listening{background:#ff8a3d;color:#270f03;animation:pulse 1.2s ease-in-out infinite}
+  .voice-row{display:flex;align-items:center;gap:10px;padding:0 12px 12px;background:#02060d;font-size:13px;color:#9fd8ea;flex-wrap:wrap}
+  .voice-row label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600}
+  .voice-row .hint{margin-left:auto}
+  .restart-wrap{text-align:center;margin-top:14px}
+  .restart-wrap button{padding:9px 18px;font-size:14px;font-weight:700;border:2px solid #00e5ff;border-radius:99px;background:transparent;color:#00e5ff;cursor:pointer}
+  .restart-wrap button:hover{background:#062a3a}
+  .reminders{margin-top:20px;background:#04121f;border:2px solid #ff8a3d;border-radius:16px;padding:14px 16px}
+  .reminders h2{font-family:'Anton',sans-serif;font-size:18px;letter-spacing:.5px;margin:0 0 8px;color:#ffb37a}
+  .reminders ul{margin:0;padding-left:20px}
+  .reminders li{margin-bottom:6px}
+  .reminders .empty{color:#7fb8cc;font-style:italic}
+  .reminders .when{color:#9fd8ea;font-size:13px}
+  .about{margin-top:24px;padding:16px 18px;background:#062a3a;border:2px solid #00e5ff;border-radius:12px}
+  .about h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 8px;color:#fff}
+  .about ul{margin:8px 0 0;padding-left:20px}
+  .about li{margin-bottom:6px}
+  .about .fine{font-size:14px;margin-top:12px;font-weight:600;color:#9fd8ea}
+  footer{margin-top:36px;text-align:center;font-weight:700;border-top:2px solid #0e4a5e;padding-top:16px;color:#9fd8ea}
+  @media (max-width:480px){
+    h1{font-size:28px}
+    .hud{flex-wrap:wrap}
+    .hud .sys{flex:1 1 calc(100% - 110px)}
+    .hud .clock{flex:1 1 100%;text-align:left;margin-top:8px}
+    .chat{height:340px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to Portfolio</a>
+  <h1>J.A.R.V.I.S. <span class="cyan">— Personal AI Assistant</span></h1>
+  <p class="sub">A voice-first assistant that tells the time, opens your favourite sites, remembers things for you — and answers back. Type a command, or tap the mic and speak.</p>
+  <div class="demo-note"><b>Built demo:</b> this assistant runs fully in your browser. It is not a live AI model, it sends nothing anywhere, and it stores no data — reminders live only on this page until you close it.</div>
+
+  <div class="hud">
+    <div class="core"><span>JARVIS</span></div>
+    <div class="sys">
+      <div class="name">J.A.R.V.I.S.</div>
+      <div class="status"><span class="dot"></span>all systems online · listening</div>
+    </div>
+    <div class="clock"><span id="liveClock">--:--:--</span><small id="liveDate">—</small></div>
+  </div>
+
+  <div class="agent-card">
+    <div class="agent-header">
+      <div><div class="name">J.A.R.V.I.S.</div><div class="status"><span class="dot"></span>online · answers instantly</div></div>
+      <span class="demo-pill">DEMO</span>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="chips" id="chips"></div>
+    <div class="voice-row">
+      <label><input type="checkbox" id="voiceToggle"> Speak replies out loud</label>
+      <span class="hint" id="micHint">Tap the mic and speak — or type below.</span>
+    </div>
+    <div class="input-row">
+      <input type="text" id="userInput" placeholder="Try: what time is it?" autocomplete="off">
+      <button class="mic" id="micBtn" type="button" title="Speak a command">🎙</button>
+      <button id="sendBtn" type="button">Ask ➤</button>
+    </div>
+  </div>
+  <div class="restart-wrap"><button id="restartBtn" type="button">↻ Restart chat</button></div>
+
+  <div class="reminders">
+    <h2>⏰ Your reminders (this page only)</h2>
+    <ul id="reminderList"><li class="empty">No reminders yet — say “remind me to call mom at 6 pm”.</li></ul>
+  </div>
+
+  <div class="about">
+    <h2>About this demo</h2>
+    <ul>
+      <li><b>What it is:</b> a working sample of the kind of personal AI assistant Charan builds — voice + text commands, answered on the spot.</li>
+      <li><b>How it works:</b> your words never leave this page. The assistant matches your command to a built-in skill — time, date, opening a site, a joke, or a reminder — and replies.</li>
+      <li><b>What it can do:</b> tell the time, date and day · open YouTube, Google or Instagram · tell a joke · set and list reminders · explain itself · list all commands.</li>
+      <li><b>What it cannot do:</b> it is a demo, not a live AI model — it only knows its built-in commands, and it says so when you ask something outside them.</li>
+    </ul>
+    <p class="fine">Built with plain HTML, CSS and JavaScript. Voice input uses your browser's built-in speech recognition where supported. Nothing is sent anywhere; nothing is stored.</p>
+  </div>
+
+  <footer>Designed by Charan</footer>
+</div>
+<script>
+(function(){
+  var chat = document.getElementById('chat');
+  var chipsBox = document.getElementById('chips');
+  var input = document.getElementById('userInput');
+  var sendBtn = document.getElementById('sendBtn');
+  var micBtn = document.getElementById('micBtn');
+  var micHint = document.getElementById('micHint');
+  var voiceToggle = document.getElementById('voiceToggle');
+  var reminderList = document.getElementById('reminderList');
+  var reminders = [];
+
+  function nowParts(){
+    var d = new Date();
+    var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return { d: d, day: days[d.getDay()], dateStr: days[d.getDay()] + ', ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear(),
+      timeStr: d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) };
+  }
+
+  function tickClock(){
+    var p = nowParts();
+    document.getElementById('liveClock').textContent = p.timeStr;
+    document.getElementById('liveDate').textContent = p.dateStr;
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  var JOKES = [
+    'Why do programmers prefer dark mode? Because light attracts bugs.',
+    'I told a UDP joke once… I am not sure if anyone got it.',
+    'There are only 10 kinds of people: those who understand binary, and those who do not.',
+    'Why did the developer go broke? Because he used up all his cache.'
+  ];
+
+  function speak(text){
+    if (!voiceToggle.checked || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, '').replace(/[•·]/g, ', '));
+      u.rate = 1;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* speech is best-effort */ }
+  }
+
+  function renderReminders(){
+    reminderList.innerHTML = '';
+    if (!reminders.length) {
+      var li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'No reminders yet — say “remind me to call mom at 6 pm”.';
+      reminderList.appendChild(li);
+      return;
+    }
+    reminders.forEach(function(r, i){
+      var li = document.createElement('li');
+      li.innerHTML = '<b>' + (i + 1) + '.</b> ' + escapeHtml(r.text) + ' <span class="when">— added ' + r.added + '</span>';
+      reminderList.appendChild(li);
+    });
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function addReminder(text){
+    var p = nowParts();
+    reminders.push({ text: text, added: p.timeStr });
+    renderReminders();
+    return 'Done, sir. I have set a reminder: “' + text + '”.\nIt is listed below in Your reminders. Say “show reminders” any time to see it again — reminders live only on this page and disappear when you close it.';
+  }
+
+  function answer(q){
+    var text = q.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+
+    if (/\b(remind me to|remind me|set a reminder|set reminder)\b/.test(text)) {
+      var r = text.replace(/^(remind me to|remind me|set a reminder|set reminder)\s*/, '').trim();
+      if (!r) return 'Of course. What should I remind you about? Say, for example: “remind me to call mom at 6 pm”.';
+      return addReminder(r);
+    }
+    if (/\b(show|list|my|see) (my )?reminders?\b/.test(text) || text === 'reminders') {
+      if (!reminders.length) return 'You have no reminders set yet. Say “remind me to …” and I will keep it here on this page.';
+      var out = 'Here are your reminders:\n' + reminders.map(function(r, i){ return (i + 1) + '. ' + r.text + ' (added ' + r.added + ')'; }).join('\n');
+      return out;
+    }
+    if (/\b(clear|delete|remove) (all )?(my )?reminders?\b/.test(text)) {
+      reminders = [];
+      renderReminders();
+      return 'All reminders cleared, sir.';
+    }
+    if (/\b(what time|what s the time|whats the time|tell me the time|time is it|current time|the time)\b/.test(text)) {
+      var p = nowParts();
+      return 'It is ' + p.timeStr + ' right now, sir.';
+    }
+    if (/\b(what day is it|what day|which day|day is it|day of the week)\b/.test(text)) {
+      var p2 = nowParts();
+      return 'Today is ' + p2.day + ', sir — ' + p2.dateStr + '.';
+    }
+    if (/\b(what (is )?the date|what s the date|whats the date|today s date|current date|the date)\b/.test(text)) {
+      var p3 = nowParts();
+      return 'Today is ' + p3.dateStr + ', sir.';
+    }
+    if (/\b(open )?(youtube|you tube)\b/.test(text)) {
+      return 'Opening YouTube for you, sir:\nhttps://www.youtube.com\n(Tap the link if the new tab did not open.)';
+    }
+    if (/\b(open )?google\b/.test(text)) {
+      return 'Opening Google for you, sir:\nhttps://www.google.com\n(Tap the link if the new tab did not open.)';
+    }
+    if (/\b(open )?instagram\b/.test(text)) {
+      return 'Opening Instagram for you, sir:\nhttps://www.instagram.com\n(Tap the link if the new tab did not open.)';
+    }
+    if (/\b(open )?(tirumala|charan s (portfolio|site|website))\b/.test(text)) {
+      return 'Opening Charan\u2019s live Tirumala guide for you, sir:\nhttps://tirumala-guide.netlify.app\n(Tap the link if the new tab did not open.)';
+    }
+    if (/\b(joke|make me laugh|something funny)\b/.test(text)) {
+      return JOKES[Math.floor(Math.random() * JOKES.length)];
+    }
+    if (/\b(who are you|your name|what are you|introduce yourself)\b/.test(text)) {
+      return 'I am J.A.R.V.I.S. — Just A Rather Very Intelligent System — Charan\u2019s personal AI assistant demo.\nI tell the time and date, open sites, tell jokes and keep your reminders, all right here in your browser. Say “help” to see everything I can do.';
+    }
+    if (/\b(what can you do|your commands|commands|help|what do you do)\b/.test(text)) {
+      return 'Here is everything I can do, sir:\n• “What time is it?” — the current time\n• “What day is it?” / “What is the date?” — day and date\n• “Open YouTube / Google / Instagram” — opens the site\n• “Open Tirumala” — Charan\u2019s live guide\n• “Tell me a joke” — a tech joke\n• “Remind me to …” — saves a reminder on this page\n• “Show my reminders” / “Clear reminders”\n• “Who are you?” — about me';
+    }
+    if (/\b(who (is|made) (charan|you)|about charan|who built you|who made you)\b/.test(text)) {
+      return 'Charan Varma built this demo. He is a B.Tech CSE graduate (Mohan Babu University, Tirupati, CGPA 8.34) from Hyderabad who builds websites, WhatsApp chatbots and AI agents. See his full portfolio — the “Back to Portfolio” link at the top.';
+    }
+    if (/\b(hi|hello|hey|namaste|good morning|good evening|good afternoon)\b/.test(text)) {
+      return 'Hello, sir. J.A.R.V.I.S. at your service. Ask me the time, open a site, tell a joke, or set a reminder — or say “help” to see all my commands.';
+    }
+    if (/\b(thank|thanks)\b/.test(text)) {
+      return 'Always a pleasure, sir. Anything else?';
+    }
+    if (/\b(bye|goodbye|good night|see you)\b/.test(text)) {
+      return 'Goodbye, sir. I will be right here whenever you need me.';
+    }
+    return 'I do not know that command yet, sir.\nTry one of these: “what time is it”, “open YouTube”, “tell me a joke”, “remind me to call mom at 6 pm”, or say “help” for the full list.';
+  }
+
+  function linkify(text){
+    var frag = document.createDocumentFragment();
+    var re = /(https?:\/\/[^\s]+)/g;
+    var last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var a = document.createElement('a');
+      a.href = m[0];
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = m[0];
+      frag.appendChild(a);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    return frag;
+  }
+
+  function addMsg(text, who){
+    var div = document.createElement('div');
+    div.className = 'msg ' + who;
+    if (who === 'agent') div.appendChild(linkify(text));
+    else div.textContent = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+    return div;
+  }
+
+  function send(text){
+    var q = (text !== undefined ? text : input.value).trim();
+    if (!q) return;
+    input.value = '';
+    addMsg(q, 'user');
+    var typing = addMsg('J.A.R.V.I.S. is processing…', 'agent typing');
+    setTimeout(function(){
+      typing.remove();
+      var reply = answer(q);
+      addMsg(reply, 'agent');
+      speak(reply);
+      var lower = q.toLowerCase();
+      if (lower.indexOf('youtube') !== -1 || lower.indexOf('you tube') !== -1) try { window.open('https://www.youtube.com', '_blank'); } catch (e) {}
+      else if (lower.indexOf('google') !== -1) try { window.open('https://www.google.com', '_blank'); } catch (e) {}
+      else if (lower.indexOf('instagram') !== -1) try { window.open('https://www.instagram.com', '_blank'); } catch (e) {}
+      else if (lower.indexOf('tirumala') !== -1) try { window.open('https://tirumala-guide.netlify.app', '_blank'); } catch (e) {}
+    }, 500);
+  }
+
+  function showChips(){
+    chipsBox.innerHTML = '';
+    ['What time is it?', 'Open YouTube', 'Tell me a joke', 'Remind me to call mom at 6 pm', 'Who are you?', 'Help'].forEach(function(c){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = c;
+      b.addEventListener('click', function(){ send(c); });
+      chipsBox.appendChild(b);
+    });
+  }
+
+  var CHIPS_GREETING = 'Good day, sir. J.A.R.V.I.S. online — all systems nominal.\nAsk me the time, open a site, tell a joke, or set a reminder. Say “help” for everything I can do.';
+
+  function restart(){
+    chat.innerHTML = '';
+    showChips();
+    setTimeout(function(){ addMsg(CHIPS_GREETING, 'agent'); }, 300);
+  }
+
+  sendBtn.addEventListener('click', function(){ send(); });
+  input.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); });
+  document.getElementById('restartBtn').addEventListener('click', restart);
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    var rec = new SR();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    micBtn.addEventListener('click', function(){
+      try {
+        micBtn.classList.add('listening');
+        micHint.textContent = 'Listening… speak now.';
+        rec.start();
+      } catch (e) {
+        micBtn.classList.remove('listening');
+        micHint.textContent = 'Mic could not start — type your command instead.';
+      }
+    });
+    rec.addEventListener('result', function(e){
+      var said = e.results[0][0].transcript;
+      micBtn.classList.remove('listening');
+      micHint.textContent = 'Heard: “' + said + '”';
+      send(said);
+    });
+    rec.addEventListener('end', function(){
+      micBtn.classList.remove('listening');
+      if (micHint.textContent.indexOf('Listening') === 0) micHint.textContent = 'Tap the mic and speak — or type below.';
+    });
+    rec.addEventListener('error', function(){
+      micBtn.classList.remove('listening');
+      micHint.textContent = 'Mic did not catch that — tap the mic again or type instead.';
+    });
+  } else {
+    micBtn.disabled = true;
+    micBtn.style.opacity = '0.4';
+    micBtn.title = 'Voice input is not supported in this browser';
+    micHint.textContent = 'Voice input is not supported in this browser — type your command below.';
+  }
+
+  restart();
+})();
+</script>
+</body>
+</html>
