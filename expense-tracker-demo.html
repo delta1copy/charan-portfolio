@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker — Full-Stack Finance App Demo — Charan Varma</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#02060d;color:#d6f4ff;font-family:'Work Sans',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(600px 300px at 85% -5%, rgba(0,229,255,.14), transparent 70%),
+    radial-gradient(500px 300px at 5% 110%, rgba(74,222,128,.10), transparent 70%)}
+  .wrap{max-width:680px;margin:0 auto;padding:24px 18px 40px;position:relative}
+  a.back{color:#00e5ff;font-weight:700;text-decoration:none}
+  h1{font-family:'Anton',sans-serif;font-size:34px;letter-spacing:1px;margin:18px 0 4px;color:#fff;line-height:1.1}
+  h1 .cyan{color:#00e5ff}
+  .sub{margin:0 0 20px;font-size:16px;color:#9fd8ea}
+  .demo-note{background:#062a3a;border:2px solid #00e5ff;border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px;margin-bottom:20px;color:#d6f4ff}
+  .demo-note b{color:#00e5ff}
+  .card{background:#04121f;border:2px solid #00e5ff;border-radius:20px;padding:16px;margin-bottom:20px;box-shadow:0 0 24px rgba(0,229,255,.18)}
+  .card h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 12px;color:#fff}
+  .card h2 .green{color:#4ade80}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;font-weight:700;color:#9fd8ea;margin-bottom:4px}
+  .field input,.field select,.field textarea{width:100%;padding:10px 12px;font-size:15px;font-family:inherit;border:1px solid #0e4a5e;border-radius:10px;background:#02060d;color:#d6f4ff;outline:none}
+  .field input:focus,.field select:focus{border-color:#00e5ff}
+  .field .hint{font-size:13px;color:#7fb8cc;margin-top:4px}
+  .row2{display:flex;gap:12px}
+  .row2 .field{flex:1;min-width:0}
+  .row3{display:flex;gap:12px}
+  .row3 .field{flex:1;min-width:0}
+  .btn{display:inline-block;padding:11px 22px;font-size:15px;font-weight:700;border:none;border-radius:99px;background:#00e5ff;color:#04140a;cursor:pointer;font-family:inherit}
+  .btn:hover{background:#67e8f9}
+  .btn.green{background:#22c55e;color:#04140a}
+  .btn.green:hover{background:#4ade80}
+  .btn.ghost{background:transparent;border:2px solid #00e5ff;color:#00e5ff}
+  .btn.ghost:hover{background:#062a3a}
+  .btn.danger{background:transparent;border:2px solid #f87171;color:#f87171}
+  .btn.danger:hover{background:#3f0d0d}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .error{display:none;color:#fca5a5;font-weight:700;font-size:14px;margin-top:10px}
+  .error.show{display:block}
+  .ok{display:none;color:#4ade80;font-weight:700;font-size:14px;margin-top:10px}
+  .ok.show{display:block}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tabs button{flex:1;padding:10px 0;font-size:15px;font-weight:700;border:2px solid #0e4a5e;border-radius:99px;background:transparent;color:#9fd8ea;cursor:pointer;font-family:inherit}
+  .tabs button.active{border-color:#00e5ff;color:#00e5ff;background:#062a3a}
+  .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#062a3a;border:1px solid #0e4a5e;border-radius:12px;padding:10px 14px;margin-bottom:16px}
+  .who .name{font-weight:700;color:#fff}
+  .who .mail{color:#9fd8ea;font-size:14px}
+  .who button{margin-left:auto}
+  .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .stat{background:#02060d;border:1px solid #0e4a5e;border-radius:14px;padding:12px 14px}
+  .stat .lbl{font-size:13px;font-weight:700;color:#9fd8ea}
+  .stat .val{font-family:'Anton',sans-serif;font-size:26px;color:#fff;letter-spacing:.5px;line-height:1.2}
+  .stat .val.green{color:#4ade80}
+  .stat .val.amber{color:#fbbf24}
+  .stat .val.red{color:#f87171}
+  .stat .small{font-size:13px;color:#7fb8cc}
+  .barwrap{margin:6px 0 2px}
+  .bar{height:14px;border-radius:99px;background:#0e4a5e;overflow:hidden}
+  .bar > div{height:100%;border-radius:99px;background:#22c55e;transition:width .4s ease}
+  .bar > div.amber{background:#f59e0b}
+  .bar > div.red{background:#ef4444}
+  .barlbl{display:flex;justify-content:space-between;font-size:13px;color:#9fd8ea;margin-top:4px}
+  .catrow{margin-bottom:12px}
+  .catrow .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+  .catrow .top .cname{font-weight:700;color:#fff}
+  .catrow .top .camt{color:#9fd8ea}
+  .catrow .track{height:10px;border-radius:99px;background:#0e4a5e;overflow:hidden}
+  .catrow .track > div{height:100%;border-radius:99px}
+  .trend{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:8px}
+  .trend .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+  .trend .col .amt{font-size:11px;color:#9fd8ea;white-space:nowrap}
+  .trend .col .tb{width:100%;max-width:34px;border-radius:6px 6px 0 0;background:#00e5ff;min-height:3px}
+  .trend .col.cur .tb{background:#4ade80}
+  .trend .col .mn{font-size:11px;color:#7fb8cc}
+  .explist{margin-top:4px}
+  .expitem{display:flex;align-items:center;gap:10px;background:#02060d;border:1px solid #0e4a5e;border-radius:12px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
+  .expitem .dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .expitem .mid{flex:1;min-width:120px}
+  .expitem .note{font-weight:700;color:#fff;line-height:1.3}
+  .expitem .meta{font-size:13px;color:#9fd8ea}
+  .expitem .amt{font-weight:700;color:#fff;white-space:nowrap}
+  .expitem .mini{padding:6px 12px;font-size:13px;font-weight:700;border:2px solid #00e5ff;border-radius:99px;background:transparent;color:#00e5ff;cursor:pointer;font-family:inherit}
+  .expitem .mini:hover{background:#062a3a}
+  .expitem .mini.del{border-color:#f87171;color:#f87171}
+  .expitem .mini.del:hover{background:#3f0d0d}
+  .empty{color:#7fb8cc;font-style:italic;text-align:center;padding:14px 0}
+  .locked{text-align:center;padding:26px 10px;color:#9fd8ea}
+  .locked .big{font-family:'Anton',sans-serif;font-size:22px;color:#fff;letter-spacing:.5px;margin-bottom:6px}
+  .api{width:100%;border-collapse:collapse;font-size:14px}
+  .api td{padding:9px 8px;border-bottom:1px solid #0e4a5e;vertical-align:top}
+  .api td:first-child{white-space:nowrap;width:190px}
+  .api .m{font-weight:700;padding:2px 8px;border-radius:6px;font-size:12px;margin-right:6px}
+  .api .m.get{background:#14532d;color:#4ade80}
+  .api .m.post{background:#0a2536;color:#00e5ff}
+  .api .m.put{background:#78350f;color:#fbbf24}
+  .api .m.del{background:#450a0a;color:#f87171}
+  .api code{color:#fff;font-size:13px}
+  .api .d{color:#9fd8ea}
+  .arch{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+  .arch .box{flex:1;min-width:110px;text-align:center;background:#02060d;border:1px solid #0e4a5e;border-radius:12px;padding:10px 8px}
+  .arch .box b{display:block;color:#fff;font-size:14px}
+  .arch .box span{font-size:12px;color:#7fb8cc}
+  .arch .arr{align-self:center;color:#00e5ff;font-weight:700;font-size:18px}
+  .about{margin-top:24px;padding:16px 18px;background:#062a3a;border:2px solid #00e5ff;border-radius:12px}
+  .about h2{font-family:'Anton',sans-serif;font-size:20px;letter-spacing:.5px;margin:0 0 8px;color:#fff}
+  .about ol{margin:8px 0 0;padding-left:20px}
+  .about li{margin-bottom:6px}
+  .about .fine{font-size:14px;margin-top:12px;font-weight:600;color:#9fd8ea}
+  footer{margin-top:36px;text-align:center;font-weight:700;border-top:2px solid #0e4a5e;padding-top:16px;color:#9fd8ea}
+  @media (max-width:480px){
+    h1{font-size:28px}
+    .row2,.row3{flex-direction:column;gap:0}
+    .statgrid{grid-template-columns:1fr 1fr}
+    .api td:first-child{width:150px}
+    .trend .col .amt{font-size:10px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Back to Portfolio</a>
+  <h1>Expense Tracker <span class="cyan">— Full-Stack Finance App</span></h1>
+  <p class="sub">Sign up, log in, track every rupee, and stay inside a monthly budget — the way a real full-stack app works. The dashboard, budget bar and charts update live as you add expenses.</p>
+  <div class="demo-note"><b>Built demo — client-side demo.</b> Data is stored only in your browser (localStorage). There is no real server or database, and the API endpoints below are the design, not a live backend. Nothing is sent anywhere.</div>
+
+  <!-- AUTH -->
+  <div class="card" id="authCard">
+    <h2 id="authTitle">Log in <span class="green">/ Sign up</span></h2>
+    <div class="tabs">
+      <button type="button" id="tabLogin" class="active">Log in</button>
+      <button type="button" id="tabSignup">Sign up</button>
+    </div>
+    <div class="field" id="nameField" style="display:none">
+      <label for="authName">Your name</label>
+      <input type="text" id="authName" placeholder="e.g. Charan Varma" maxlength="40" autocomplete="name">
+    </div>
+    <div class="field">
+      <label for="authEmail">Email</label>
+      <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="authPassword">Password</label>
+      <input type="password" id="authPassword" placeholder="At least 4 characters" autocomplete="current-password">
+    </div>
+    <div class="btnrow">
+      <button class="btn green" id="authSubmit" type="button">Log in</button>
+      <span class="hint" style="font-size:13px;color:#7fb8cc">Demo account: <b style="color:#d6f4ff">demo@charan.app</b> / <b style="color:#d6f4ff">demo1234</b></span>
+    </div>
+    <div class="error" id="authError"></div>
+    <div class="ok" id="authOk"></div>
+  </div>
+
+  <!-- APP (locked until login) -->
+  <div id="appView" style="display:none">
+    <div class="who">
+      <span class="name" id="whoName"></span>
+      <span class="mail" id="whoMail"></span>
+      <button class="btn ghost" id="logoutBtn" type="button">Log out</button>
+    </div>
+
+    <div class="card">
+      <h2>Dashboard <span class="green">— this month</span></h2>
+      <div class="statgrid">
+        <div class="stat"><div class="lbl">Spent this month</div><div class="val" id="statSpent">₹0</div><div class="small" id="statMonth"></div></div>
+        <div class="stat"><div class="lbl">Budget left</div><div class="val green" id="statLeft">₹0</div><div class="small" id="statBudgetLine">No budget set yet</div></div>
+      </div>
+      <div class="field" style="margin-bottom:6px">
+        <label for="budgetInput">Monthly budget (₹)</label>
+        <div class="btnrow">
+          <input type="number" id="budgetInput" min="0" step="100" placeholder="e.g. 20000" style="flex:1;min-width:0;padding:10px 12px;font-size:15px;font-family:inherit;border:1px solid #0e4a5e;border-radius:10px;background:#02060d;color:#d6f4ff;outline:none">
+          <button class="btn" id="saveBudgetBtn" type="button">Save budget</button>
+        </div>
+      </div>
+      <div class="barwrap"><div class="bar"><div id="budgetBar" style="width:0%"></div></div></div>
+      <div class="barlbl"><span id="budgetPct">0% of budget used</span><span id="budgetSpentLine"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Spending by category <span class="green">— this month</span></h2>
+      <div id="catBreakdown"></div>
+    </div>
+
+    <div class="card">
+      <h2>Monthly trend <span class="green">— last 6 months</span></h2>
+      <div class="trend" id="trendChart"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">Add an expense</h2>
+      <div class="row3">
+        <div class="field">
+          <label for="expAmount">Amount (₹)</label>
+          <input type="number" id="expAmount" min="1" step="1" placeholder="e.g. 450">
+        </div>
+        <div class="field">
+          <label for="expCategory">Category</label>
+          <select id="expCategory">
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Shopping</option>
+            <option>Bills</option>
+            <option>Entertainment</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="expDate">Date</label>
+          <input type="date" id="expDate">
+        </div>
+      </div>
+      <div class="field">
+        <label for="expNote">Note</label>
+        <input type="text" id="expNote" placeholder="e.g. Lunch at mess" maxlength="80">
+      </div>
+      <div class="btnrow">
+        <button class="btn green" id="saveExpBtn" type="button">Add expense</button>
+        <button class="btn ghost" id="cancelEditBtn" type="button" style="display:none">Cancel edit</button>
+      </div>
+      <div class="error" id="expError"></div>
+    </div>
+
+    <div class="card">
+      <h2>All expenses</h2>
+      <div class="explist" id="expList"></div>
+    </div>
+  </div>
+
+  <div class="card" id="lockedCard">
+    <div class="locked">
+      <div class="big">Log in to open your tracker</div>
+      <div>Use the demo account above, or sign up with your own email — it stays in this browser only.</div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="about">
+    <h2>How it works — the full-stack design</h2>
+    <div class="arch">
+      <div class="box"><b>Browser</b><span>Frontend (this page)</span></div>
+      <div class="arr">→</div>
+      <div class="box"><b>REST API</b><span>Node.js + Express</span></div>
+      <div class="arr">→</div>
+      <div class="box"><b>Database</b><span>PostgreSQL / MongoDB</span></div>
+    </div>
+    <p style="margin:0 0 10px">Every button on this page maps to one API call. In the real app, the API checks your login token, then reads or writes the database. This demo stores the same data in your browser instead, so you can try the full flow without a server.</p>
+    <table class="api">
+      <tr><td><span class="m post">POST</span><code>/api/auth/signup</code></td><td class="d">Create a new account with name, email and password.</td></tr>
+      <tr><td><span class="m post">POST</span><code>/api/auth/login</code></td><td class="d">Check the password and return a login token.</td></tr>
+      <tr><td><span class="m get">GET</span><code>/api/expenses</code></td><td class="d">List your expenses, newest first.</td></tr>
+      <tr><td><span class="m post">POST</span><code>/api/expenses</code></td><td class="d">Add one expense (amount, category, date, note).</td></tr>
+      <tr><td><span class="m put">PUT</span><code>/api/expenses/:id</code></td><td class="d">Update one expense by its id.</td></tr>
+      <tr><td><span class="m del">DELETE</span><code>/api/expenses/:id</code></td><td class="d">Delete one expense by its id.</td></tr>
+      <tr><td><span class="m get">GET</span><code>/api/budget</code></td><td class="d">Get your monthly budget.</td></tr>
+    </table>
+    <p class="fine">Auth in the real app: the server returns a token on login, the browser sends it with every request, and the API only returns that user's own expenses.</p>
+  </div>
+
+  <footer>Designed by Charan</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LS_USERS = "et_demo_users";
+  var LS_SESSION = "et_demo_session";
+  var LS_DATA_PREFIX = "et_demo_data_";
+  var CATEGORIES = {
+    "Food": "#f59e0b", "Transport": "#38bdf8", "Shopping": "#a78bfa",
+    "Bills": "#f472b6", "Entertainment": "#4ade80", "Other": "#94a3b8"
+  };
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  function $(id){ return document.getElementById(id); }
+  function load(key, fallback){ try { var v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? fallback : v; } catch(e){ return fallback; } }
+  function save(key, val){ try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
+  function inr(n){ return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+  function todayISO(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+  function daysAgo(n){ var d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+  function monthKey(iso){ return iso.slice(0,7); }
+  function monthLabel(key){ var p = key.split("-"); return MONTHS[Number(p[1])-1] + " " + p[0]; }
+  function currentMonthKey(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); }
+  function uid(){ return "e" + Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36); }
+  function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+  /* ---------- seed data ---------- */
+  function seedExpenses(){
+    var now = new Date();
+    function inMonth(offset, day){
+      var d = new Date(now.getFullYear(), now.getMonth() - offset, Math.min(day, 28));
+      return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    }
+    return [
+      {id: uid()+"a", amount: 450,  category: "Food",          date: daysAgo(0),  note: "Lunch at mess"},
+      {id: uid()+"b", amount: 120,  category: "Transport",     date: daysAgo(1),  note: "Metro to Ameerpet"},
+      {id: uid()+"c", amount: 1899, category: "Shopping",      date: daysAgo(3),  note: "Shoes on sale"},
+      {id: uid()+"d", amount: 299,  category: "Entertainment", date: daysAgo(4),  note: "Movie ticket"},
+      {id: uid()+"e", amount: 850,  category: "Bills",         date: daysAgo(6),  note: "Mobile recharge"},
+      {id: uid()+"f", amount: 320,  category: "Food",          date: daysAgo(8),  note: "Biryani with friends"},
+      {id: uid()+"g", amount: 2400, category: "Bills",         date: inMonth(1, 5),  note: "Electricity bill"},
+      {id: uid()+"h", amount: 980,  category: "Food",          date: inMonth(1, 12), note: "Groceries"},
+      {id: uid()+"i", amount: 1500, category: "Shopping",      date: inMonth(1, 18), note: "T-shirt + jeans"},
+      {id: uid()+"j", amount: 600,  category: "Transport",     date: inMonth(1, 22), note: "Petrol"},
+      {id: uid()+"k", amount: 2100, category: "Bills",         date: inMonth(2, 4),  note: "Internet bill"},
+      {id: uid()+"l", amount: 750,  category: "Food",          date: inMonth(2, 15), note: "Groceries"},
+      {id: uid()+"m", amount: 499,  category: "Entertainment", date: inMonth(2, 20), note: "Streaming subscription"}
+    ];
+  }
+  function ensureSeed(){
+    var users = load(LS_USERS, null);
+    if (!users) {
+      users = [{name: "Demo User", email: "demo@charan.app", password: "demo1234"}];
+      save(LS_USERS, users);
+      save(LS_DATA_PREFIX + "demo@charan.app", {expenses: seedExpenses(), budget: 20000});
+    }
+  }
+  ensureSeed();
+
+  /* ---------- auth state ---------- */
+  var mode = "login";
+  var editingId = null;
+  var currentUser = null;
+
+  function getSession(){ return load(LS_SESSION, null); }
+  function setSession(email){ save(LS_SESSION, {email: email}); }
+  function clearSession(){ try { localStorage.removeItem(LS_SESSION); } catch(e){} }
+  function getUsers(){ return load(LS_USERS, []); }
+  function getData(email){
+    var d = load(LS_DATA_PREFIX + email, null);
+    if (!d) { d = {expenses: [], budget: 0}; save(LS_DATA_PREFIX + email, d); }
+    return d;
+  }
+  function setData(email, d){ save(LS_DATA_PREFIX + email, d); }
+
+  function showError(el, msg){ el.textContent = msg; el.classList.add("show"); }
+  function hideError(el){ el.textContent = ""; el.classList.remove("show"); }
+  function showOk(el, msg){ el.textContent = msg; el.classList.add("show"); setTimeout(function(){ el.classList.remove("show"); }, 2500); }
+
+  function setMode(m){
+    mode = m;
+    $("tabLogin").classList.toggle("active", m === "login");
+    $("tabSignup").classList.toggle("active", m === "signup");
+    $("nameField").style.display = m === "signup" ? "block" : "none";
+    $("authSubmit").textContent = m === "signup" ? "Create account" : "Log in";
+    $("authTitle").innerHTML = m === "signup" ? 'Create your account <span class="green">— free demo</span>' : 'Log in <span class="green">/ Sign up</span>';
+    hideError($("authError"));
+  }
+  $("tabLogin").addEventListener("click", function(){ setMode("login"); });
+  $("tabSignup").addEventListener("click", function(){ setMode("signup"); });
+
+  function doAuth(){
+    var name = $("authName").value.trim();
+    var email = $("authEmail").value.trim().toLowerCase();
+    var pass = $("authPassword").value;
+    var err = $("authError");
+    hideError(err);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError(err, "Please enter a valid email address."); return; }
+    if (!pass || pass.length < 4) { showError(err, "Password must be at least 4 characters."); return; }
+    var users = getUsers();
+    if (mode === "signup") {
+      if (!name) { showError(err, "Please enter your name."); return; }
+      if (users.some(function(u){ return u.email === email; })) { showError(err, "An account with this email already exists — please log in instead."); return; }
+      users.push({name: name, email: email, password: pass});
+      save(LS_USERS, users);
+      var d = {expenses: [
+        {id: uid()+"s1", amount: 350, category: "Food", date: daysAgo(1), note: "Lunch"},
+        {id: uid()+"s2", amount: 200, category: "Transport", date: daysAgo(2), note: "Bus pass"},
+        {id: uid()+"s3", amount: 999, category: "Bills", date: daysAgo(5), note: "Phone bill"}
+      ], budget: 15000};
+      setData(email, d);
+      setSession(email);
+      showOk($("authOk"), "Account created — welcome, " + name + "!");
+      enterApp();
+    } else {
+      var user = users.find(function(u){ return u.email === email; });
+      if (!user || user.password !== pass) { showError(err, "Wrong email or password. Try the demo account, or sign up first."); return; }
+      setSession(email);
+      enterApp();
+    }
+  }
+  $("authSubmit").addEventListener("click", doAuth);
+  ["authEmail","authPassword","authName"].forEach(function(id){
+    $(id).addEventListener("keydown", function(e){ if (e.key === "Enter") doAuth(); });
+  });
+
+  function enterApp(){
+    var session = getSession();
+    if (!session) return;
+    var user = getUsers().find(function(u){ return u.email === session.email; });
+    if (!user) { clearSession(); return; }
+    currentUser = user;
+    $("authCard").style.display = "none";
+    $("lockedCard").style.display = "none";
+    $("appView").style.display = "block";
+    $("whoName").textContent = "Logged in as " + user.name;
+    $("whoMail").textContent = user.email;
+    $("expDate").value = todayISO();
+    renderAll();
+  }
+  $("logoutBtn").addEventListener("click", function(){
+    clearSession();
+    currentUser = null;
+    editingId = null;
+    $("appView").style.display = "none";
+    $("authCard").style.display = "block";
+    $("lockedCard").style.display = "block";
+    $("authPassword").value = "";
+    hideError($("authError"));
+  });
+
+  /* ---------- rendering ---------- */
+  function thisMonthExpenses(){
+    var d = getData(currentUser.email);
+    var mk = currentMonthKey();
+    return d.expenses.filter(function(e){ return monthKey(e.date) === mk; });
+  }
+
+  function renderAll(){
+    if (!currentUser) return;
+    var d = getData(currentUser.email);
+    var mk = currentMonthKey();
+    var monthExp = thisMonthExpenses();
+    var spent = monthExp.reduce(function(s,e){ return s + Number(e.amount); }, 0);
+    var budget = Number(d.budget) || 0;
+
+    $("statMonth").textContent = monthLabel(mk) + " · " + monthExp.length + " expense" + (monthExp.length === 1 ? "" : "s");
+    $("statSpent").textContent = inr(spent);
+    if (budget > 0) {
+      var left = budget - spent;
+      $("statLeft").textContent = inr(Math.max(left, 0));
+      $("statLeft").className = "val " + (left < 0 ? "red" : left < budget * 0.2 ? "amber" : "green");
+      $("statBudgetLine").textContent = "Budget: " + inr(budget) + (left < 0 ? " — over by " + inr(-left) : "");
+      var pct = Math.min(100, Math.round(spent / budget * 100));
+      var bar = $("budgetBar");
+      bar.style.width = pct + "%";
+      bar.className = pct >= 100 ? "red" : pct >= 70 ? "amber" : "";
+      $("budgetPct").textContent = pct + "% of budget used";
+      $("budgetSpentLine").textContent = inr(spent) + " of " + inr(budget);
+    } else {
+      $("statLeft").textContent = "—";
+      $("statLeft").className = "val";
+      $("statBudgetLine").textContent = "No budget set yet";
+      $("budgetBar").style.width = "0%";
+      $("budgetBar").className = "";
+      $("budgetPct").textContent = "Set a budget to track it here";
+      $("budgetSpentLine").textContent = "";
+    }
+    if (!$("budgetInput").value && budget > 0) $("budgetInput").value = budget;
+
+    /* category breakdown (this month) */
+    var totals = {};
+    monthExp.forEach(function(e){ totals[e.category] = (totals[e.category] || 0) + Number(e.amount); });
+    var box = $("catBreakdown");
+    box.innerHTML = "";
+    var cats = Object.keys(CATEGORIES).filter(function(c){ return totals[c] > 0; })
+      .sort(function(a,b){ return totals[b] - totals[a]; });
+    if (!cats.length) { box.innerHTML = '<div class="empty">No expenses this month yet — add your first one below.</div>'; }
+    cats.forEach(function(c){
+      var pct = spent > 0 ? Math.round(totals[c] / spent * 100) : 0;
+      var row = document.createElement("div");
+      row.className = "catrow";
+      row.innerHTML = '<div class="top"><span class="cname"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + CATEGORIES[c] + ';margin-right:6px"></span>' + esc(c) + '</span><span class="camt">' + inr(totals[c]) + ' · ' + pct + '%</span></div>' +
+        '<div class="track"><div style="width:' + pct + '%;background:' + CATEGORIES[c] + '"></div></div>';
+      box.appendChild(row);
+    });
+
+    /* monthly trend (last 6 months) */
+    var trend = $("trendChart");
+    trend.innerHTML = "";
+    var keys = [];
+    var now = new Date();
+    for (var i = 5; i >= 0; i--) {
+      var dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      keys.push(dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0"));
+    }
+    var totalsByMonth = {};
+    d.expenses.forEach(function(e){ var k = monthKey(e.date); totalsByMonth[k] = (totalsByMonth[k] || 0) + Number(e.amount); });
+    var max = 0;
+    keys.forEach(function(k){ if ((totalsByMonth[k] || 0) > max) max = totalsByMonth[k]; });
+    keys.forEach(function(k){
+      var v = totalsByMonth[k] || 0;
+      var h = max > 0 ? Math.max(4, Math.round(v / max * 84)) : 4;
+      var col = document.createElement("div");
+      col.className = "col" + (k === mk ? " cur" : "");
+      col.innerHTML = '<div class="amt">' + (v > 0 ? inr(v) : "—") + '</div><div class="tb" style="height:' + h + 'px"></div><div class="mn">' + MONTHS[Number(k.split("-")[1])-1] + '</div>';
+      trend.appendChild(col);
+    });
+
+    /* expense list */
+    var list = $("expList");
+    list.innerHTML = "";
+    var sorted = d.expenses.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || (b.id < a.id ? -1 : 1); });
+    if (!sorted.length) { list.innerHTML = '<div class="empty">No expenses yet.</div>'; }
+    sorted.forEach(function(e){
+      var item = document.createElement("div");
+      item.className = "expitem";
+      item.innerHTML = '<span class="dot" style="background:' + (CATEGORIES[e.category] || "#94a3b8") + '"></span>' +
+        '<div class="mid"><div class="note">' + esc(e.note || e.category) + '</div>' +
+        '<div class="meta">' + esc(e.category) + ' · ' + e.date + '</div></div>' +
+        '<span class="amt">' + inr(e.amount) + '</span>' +
+        '<button class="mini" type="button" data-edit="' + e.id + '">Edit</button>' +
+        '<button class="mini del" type="button" data-del="' + e.id + '">Delete</button>';
+      list.appendChild(item);
+    });
+    list.querySelectorAll("[data-edit]").forEach(function(btn){
+      btn.addEventListener("click", function(){ startEdit(btn.getAttribute("data-edit")); });
+    });
+    list.querySelectorAll("[data-del]").forEach(function(btn){
+      btn.addEventListener("click", function(){ deleteExpense(btn.getAttribute("data-del")); });
+    });
+  }
+
+  function resetForm(){
+    editingId = null;
+    $("formTitle").textContent = "Add an expense";
+    $("saveExpBtn").textContent = "Add expense";
+    $("cancelEditBtn").style.display = "none";
+    $("expAmount").value = "";
+    $("expCategory").value = "Food";
+    $("expDate").value = todayISO();
+    $("expNote").value = "";
+    hideError($("expError"));
+  }
+
+  function startEdit(id){
+    var d = getData(currentUser.email);
+    var e = d.expenses.find(function(x){ return x.id === id; });
+    if (!e) return;
+    editingId = id;
+    $("formTitle").textContent = "Edit expense";
+    $("saveExpBtn").textContent = "Update expense";
+    $("cancelEditBtn").style.display = "inline-block";
+    $("expAmount").value = e.amount;
+    $("expCategory").value = e.category;
+    $("expDate").value = e.date;
+    $("expNote").value = e.note;
+    $("expAmount").focus();
+    window.scrollTo({top: $("formTitle").offsetTop - 20, behavior: "smooth"});
+  }
+  $("cancelEditBtn").addEventListener("click", resetForm);
+
+  function saveExpense(){
+    var err = $("expError");
+    hideError(err);
+    var amount = Number($("expAmount").value);
+    var category = $("expCategory").value;
+    var date = $("expDate").value;
+    var note = $("expNote").value.trim();
+    if (!amount || amount <= 0) { showError(err, "Please enter an amount above ₹0."); return; }
+    if (!date) { showError(err, "Please pick a date."); return; }
+    var d = getData(currentUser.email);
+    if (editingId) {
+      var e = d.expenses.find(function(x){ return x.id === editingId; });
+      if (e) { e.amount = amount; e.category = category; e.date = date; e.note = note || category; }
+    } else {
+      d.expenses.push({id: uid(), amount: amount, category: category, date: date, note: note || category});
+    }
+    setData(currentUser.email, d);
+    resetForm();
+    renderAll();
+  }
+  $("saveExpBtn").addEventListener("click", saveExpense);
+
+  function deleteExpense(id){
+    if (!window.confirm("Delete this expense?")) return;
+    var d = getData(currentUser.email);
+    d.expenses = d.expenses.filter(function(x){ return x.id !== id; });
+    setData(currentUser.email, d);
+    if (editingId === id) resetForm();
+    renderAll();
+  }
+
+  $("saveBudgetBtn").addEventListener("click", function(){
+    var b = Number($("budgetInput").value);
+    if (!b || b <= 0) { alert("Please enter a budget above ₹0."); return; }
+    var d = getData(currentUser.email);
+    d.budget = b;
+    setData(currentUser.email, d);
+    renderAll();
+  });
+
+  /* restore session on load */
+  var sess = getSession();
+  if (sess && getUsers().some(function(u){ return u.email === sess.email; })) { enterApp(); }
+  else { $("expDate").value = todayISO(); }
+})();
+</script>
+</body>
+</html>
